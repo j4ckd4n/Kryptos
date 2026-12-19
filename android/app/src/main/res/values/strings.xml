@@ -1,5 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
+    <string name="kb_edit_host">Edit messenger field</string>
+    <string name="kb_edit_private">Return to private composition</string>
+    <string name="kb_host_edit_warning">Editing the messenger field. Text typed here is visible to the messenger; use private composition for sensitive text.</string>
     <string name="shared_key_changed">Saved keys changed. Try again with the current key.</string>
     <string name="shared_keys_title">Saved shared keys</string>
     <string name="shared_keys_description">Named passwords are encrypted on this device and available in the app and keyboard. App lock protects access.</string>

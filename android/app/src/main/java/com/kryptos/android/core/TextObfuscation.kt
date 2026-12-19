@@ -7,7 +7,6 @@ object TextObfuscation {
     enum class Mode { CAESAR, PIGPEN, REVERSE_TEXT, REVERSE_WORDS }
 
     private val grapheme = Pattern.compile("\\X")
-    private val words = Pattern.compile("\\S+", Pattern.UNICODE_CHARACTER_CLASS)
     private val tokens = (0 until 26).map { index ->
         when {
             index < 9 -> "[${index + 1}]"
@@ -62,15 +61,16 @@ object TextObfuscation {
     }
 
     private fun reverseWords(text: String): String {
-        val matcher = words.matcher(text)
         return buildString {
-            var end = 0
-            while (matcher.find()) {
-                append(text.substring(end, matcher.start()))
-                append(reverse(matcher.group()))
-                end = matcher.end()
+            var start = 0
+            text.forEachIndexed { index, char ->
+                if (char.isWhitespace() || char == '\u0085') {
+                    if (start < index) append(reverse(text.substring(start, index)))
+                    append(char)
+                    start = index + 1
+                }
             }
-            append(text.substring(end))
+            if (start < text.length) append(reverse(text.substring(start)))
         }
     }
 

@@ -1,5 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
+    <string name="kb_edit_host">编辑聊天应用输入框</string>
+    <string name="kb_edit_private">返回私密输入</string>
+    <string name="kb_host_edit_warning">正在编辑聊天应用输入框。此处输入的文字对该应用可见；敏感文字请使用私密输入。</string>
     <string name="shared_key_changed">已保存的密钥已更改。请使用当前密钥重试。</string>
     <string name="shared_keys_title">已保存的共享密钥</string>
     <string name="shared_keys_description">命名密码在本设备上加密保存，可在应用和键盘中使用。应用锁保护访问。</string>

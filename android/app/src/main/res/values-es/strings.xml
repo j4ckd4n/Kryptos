@@ -1,5 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
+    <string name="kb_edit_host">Editar campo del mensajero</string>
+    <string name="kb_edit_private">Volver a composición privada</string>
+    <string name="kb_host_edit_warning">Editando el campo del mensajero. El texto escrito aquí es visible para él; usa composición privada para texto sensible.</string>
     <string name="shared_key_changed">Las claves guardadas cambiaron. Inténtalo de nuevo con la clave actual.</string>
     <string name="shared_keys_title">Claves compartidas guardadas</string>
     <string name="shared_keys_description">Las contraseñas con nombre se cifran en este dispositivo y están disponibles en la app y el teclado. El bloqueo de la app protege el acceso.</string>

@@ -1,5 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
+    <string name="kb_edit_host">ویرایش کادر پیام‌رسان</string>
+    <string name="kb_edit_private">بازگشت به نوشتن خصوصی</string>
+    <string name="kb_host_edit_warning">کادر پیام‌رسان فعال است. متن واردشده اینجا برای پیام‌رسان قابل مشاهده است؛ برای متن حساس از نوشتن خصوصی استفاده کنید.</string>
     <string name="shared_key_changed">کلیدهای ذخیره‌شده تغییر کردند. با کلید فعلی دوباره تلاش کنید.</string>
     <string name="shared_keys_title">کلیدهای مشترک ذخیره‌شده</string>
     <string name="shared_keys_description">گذرواژه‌های نام‌دار روی این دستگاه رمزگذاری می‌شوند و در برنامه و صفحه‌کلید در دسترس‌اند. قفل برنامه دسترسی را محافظت می‌کند.</string>

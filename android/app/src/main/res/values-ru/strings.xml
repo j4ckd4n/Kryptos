@@ -1,5 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
+    <string name="kb_edit_host">Редактировать поле мессенджера</string>
+    <string name="kb_edit_private">Вернуться к приватному вводу</string>
+    <string name="kb_host_edit_warning">Активно поле мессенджера. Он видит введённый здесь текст. Для конфиденциального текста используйте приватный ввод.</string>
     <string name="shared_key_changed">Сохранённые ключи изменились. Повторите с текущим ключом.</string>
     <string name="shared_keys_title">Сохранённые общие ключи</string>
     <string name="shared_keys_description">Именованные пароли зашифрованы на этом устройстве и доступны в приложении и клавиатуре. Блокировка приложения защищает доступ.</string>

@@ -111,6 +111,9 @@ For rotation, add a new named key and retain the old one to read earlier message
 deleting a password does not retain its previous value. Saved keys are local to this device and
 are not currently included in Kryptos's key archive export.
 Text already typed into the messenger before switching modes has already been exposed to it.
+Shared-key mode starts in private composition, but the compose toggle (or **Edit messenger field**
+in its mode menu) lets you edit or delete text in the messenger. Switch back with the toggle or
+**Return to private composition** before typing sensitive text. Key entry itself stays private.
 
 **Obfuscation is not encryption** and provides no confidentiality or authentication. The lock
 button applies the selected transform; unlock reverses it and shows the result inside the keyboard.

@@ -1,5 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
+    <string name="kb_edit_host">Messenger-Textfeld bearbeiten</string>
+    <string name="kb_edit_private">Zur privaten Texteingabe zurück</string>
+    <string name="kb_host_edit_warning">Messenger-Textfeld aktiv. Hier eingegebener Text ist für den Messenger sichtbar. Für sensible Texte die private Eingabe verwenden.</string>
     <string name="shared_key_changed">Gespeicherte Schlüssel geändert. Mit dem aktuellen Schlüssel erneut versuchen.</string>
     <string name="shared_keys_title">Gespeicherte gemeinsame Schlüssel</string>
     <string name="shared_keys_description">Benannte Passwörter sind auf diesem Gerät verschlüsselt und in App und Tastatur verfügbar. Die App-Sperre schützt den Zugriff.</string>

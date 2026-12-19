@@ -804,7 +804,7 @@ class KryptosImeService : InputMethodService() {
         val small = dp(if (tight) BAR_TIGHT_SMALL_DP else BAR_MIC_DP) + gap
         val button = dp(if (tight) BAR_TIGHT_BUTTON_DP else BAR_BUTTON_DP)
         var fixed = dp(6f) * 2 + dp(4f) * 2
-        if (AppSettingsStore.keyboardComposeToggle) fixed += dp(34f) + dp(8f)
+        if (composeToggleVisible()) fixed += dp(34f) + dp(8f)
         if (voiceButtonVisible()) fixed += small
         if (fileButtonVisible()) fixed += small
         fixed += button + gap + button
@@ -869,9 +869,13 @@ class KryptosImeService : InputMethodService() {
         }
     }
 
+    private fun composeToggleVisible(): Boolean =
+        AppSettingsStore.keyboardComposeToggle || messageMode == MessageMode.SHARED_KEY
+
     private fun styleComposeToggle() {
         val toggle = composeToggle ?: return
-        toggle.visibility = if (AppSettingsStore.keyboardComposeToggle) View.VISIBLE else View.GONE
+        toggle.visibility = if (composeToggleVisible()) View.VISIBLE else View.GONE
+        toggle.isEnabled = !editingSharedKey
         val bg = if (composeOn) palette.accent else palette.accentSoft
         toggle.background = StateListDrawable().apply {
             addState(
@@ -919,12 +923,12 @@ class KryptosImeService : InputMethodService() {
     }
 
     private fun toggleComposeMode() {
-        if (editingSharedKey || messageMode == MessageMode.SHARED_KEY) {
+        if (editingSharedKey) {
             flash(getString(R.string.kb_shared_private), error = false)
             return
         }
         composeOn = !composeOn
-        if (!composeForced) AppSettingsStore.keyboardCompose = composeOn
+        if (!composeForced && messageMode != MessageMode.SHARED_KEY) AppSettingsStore.keyboardCompose = composeOn
         applyFieldSize()
         applyComposePlacement()
         styleComposeToggle()
@@ -932,6 +936,9 @@ class KryptosImeService : InputMethodService() {
         updateAutoShift()
         refreshKeys()
         updateSuggestions()
+        if (messageMode == MessageMode.SHARED_KEY && !composeOn) {
+            flash(getString(R.string.kb_host_edit_warning), error = true)
+        }
     }
 
     private fun barIconButton(
@@ -1082,6 +1089,7 @@ class KryptosImeService : InputMethodService() {
             if (messageMode == MessageMode.SHARED_KEY) {
                 add(getString(R.string.kb_change_shared_key))
                 add(getString(R.string.kb_forget_shared_key))
+                add(getString(if (composeOn) R.string.kb_edit_host else R.string.kb_edit_private))
             }
             if (messageMode == MessageMode.OBFUSCATION && obfuscation == TextObfuscation.Mode.CAESAR) {
                 add(getString(R.string.kb_caesar_shift, caesarShift))
@@ -1113,12 +1121,13 @@ class KryptosImeService : InputMethodService() {
                 }
                 messageMode == MessageMode.SHARED_KEY -> {
                     if (index == 2 + modes.size) showSharedKeyMenu()
-                    else {
+                    else if (index == 3 + modes.size) {
                         selectedSharedKeyId = null
                         selectedSharedKeyName = null
                         clearSharedKey()
                         flash(getString(R.string.kb_shared_key_forgotten), error = false)
                     }
+                    else toggleComposeMode()
                 }
                 else -> showChipMenu((1..25).map { getString(R.string.kb_caesar_shift, it) }, caesarShift - 1) {
                     caesarShift = it + 1
@@ -1366,6 +1375,7 @@ class KryptosImeService : InputMethodService() {
 
     private fun updateChips() {
         if (!::profileChip.isInitialized) return
+        styleComposeToggle()
         val locked = cryptoLocked()
         val currentID = SignalService.currentID.value
         val profile = SignalService.profiles.value.firstOrNull { it.id == currentID }

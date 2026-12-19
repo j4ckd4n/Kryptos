@@ -1,5 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
+    <string name="kb_edit_host">Editar campo do mensageiro</string>
+    <string name="kb_edit_private">Voltar à composição privada</string>
+    <string name="kb_host_edit_warning">Editando o campo do mensageiro. O texto digitado aqui é visível para ele; use composição privada para texto sensível.</string>
     <string name="shared_key_changed">As chaves salvas foram alteradas. Tente novamente com a chave atual.</string>
     <string name="shared_keys_title">Chaves compartilhadas salvas</string>
     <string name="shared_keys_description">Senhas com nome são criptografadas neste dispositivo e ficam disponíveis no app e no teclado. O bloqueio do app protege o acesso.</string>

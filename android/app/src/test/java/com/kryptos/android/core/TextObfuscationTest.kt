@@ -29,4 +29,11 @@ class TextObfuscationTest {
         assertEquals("olleH\tdlrow\n  ${family}e\u0301", encoded)
         assertEquals(text, TextObfuscation.decode(encoded, TextObfuscation.Mode.REVERSE_WORDS))
     }
+
+    @Test fun wordReversePreservesUnicodeWhitespaceWithoutRegexFlags() {
+        val text = "One\u00a0two\u0085three\u2003four\u202f \n"
+        val encoded = TextObfuscation.encode(text, TextObfuscation.Mode.REVERSE_WORDS)
+        assertEquals("enO\u00a0owt\u0085eerht\u2003ruof\u202f \n", encoded)
+        assertEquals(text, TextObfuscation.decode(encoded, TextObfuscation.Mode.REVERSE_WORDS))
+    }
 }
