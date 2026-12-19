@@ -1,5 +1,21 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
+    <string name="kb_contact_mode">رمزگذاری برای مخاطب</string>
+    <string name="kb_shared_key_mode">کلید مشترک</string>
+    <string name="kb_change_shared_key">تغییر کلید مشترک</string>
+    <string name="kb_forget_shared_key">فراموش کردن کلید مشترک</string>
+    <string name="kb_shared_key_forgotten">کلید مشترک از حافظهٔ صفحه‌کلید پاک شد.</string>
+    <string name="kb_save_shared_key">ذخیرهٔ کلید مشترک</string>
+    <string name="kb_shared_key_entry">گذرواژهٔ مشترک را اینجا وارد کنید و برای ذخیره قفل یا Enter را بزنید. باز کردن قفل لغو می‌کند. از یک راز طولانی و تصادفی استفاده کنید.</string>
+    <string name="kb_shared_key_short">کلید بسیار کوتاه است (حداقل طول: %1$d).</string>
+    <string name="kb_shared_private">این حالت از نوشتن خصوصی استفاده می‌کند. کلید فقط تا زمانی که نشست صفحه‌کلید باز است در حافظه می‌ماند.</string>
+    <string name="kb_obfuscation_mode">مبهم‌سازی (ناامن): %1$s</string>
+    <string name="kb_obfuscation_warning">فقط مبهم‌سازی — رمزگذاری نیست. هر کسی می‌تواند آن را برگرداند.</string>
+    <string name="kb_caesar">رمز سزار</string>
+    <string name="kb_caesar_shift">جابجایی سزار: %1$d</string>
+    <string name="kb_pigpen">پیگ‌پن (نمادگذاری متنی)</string>
+    <string name="kb_reverse_text">وارونه کردن متن</string>
+    <string name="kb_reverse_words">وارونه کردن هر واژه</string>
     <string name="app_name">Kryptos</string>
     <string name="keyboard_name">صفحه‌کلید Kryptos</string>
 

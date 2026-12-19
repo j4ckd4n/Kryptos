@@ -2,6 +2,22 @@
 <resources>
     <string name="app_name">Kryptos</string>
     <string name="keyboard_name">Kryptos Keyboard</string>
+    <string name="kb_contact_mode">Contact encryption</string>
+    <string name="kb_shared_key_mode">Shared key</string>
+    <string name="kb_change_shared_key">Change shared key</string>
+    <string name="kb_forget_shared_key">Forget shared key</string>
+    <string name="kb_shared_key_forgotten">Shared key cleared from keyboard memory.</string>
+    <string name="kb_save_shared_key">Save shared key</string>
+    <string name="kb_shared_key_entry">Type your shared password here, then tap the lock or Return to save. Unlock cancels. Use a long, random shared secret.</string>
+    <string name="kb_shared_key_short">Shared key is too short (minimum length: %1$d).</string>
+    <string name="kb_shared_private">Shared-key mode uses private composition. The key is kept only while this keyboard session is open.</string>
+    <string name="kb_obfuscation_mode">Obfuscation (not secure): %1$s</string>
+    <string name="kb_obfuscation_warning">Obfuscation only — not encryption. Anyone can reverse it.</string>
+    <string name="kb_caesar">Caesar cipher</string>
+    <string name="kb_caesar_shift">Caesar shift: %1$d</string>
+    <string name="kb_pigpen">Pigpen (text notation)</string>
+    <string name="kb_reverse_text">Reverse text</string>
+    <string name="kb_reverse_words">Reverse each word</string>
 
     <string name="tab_chats">Chats</string>
     <string name="tab_quick">Password</string>

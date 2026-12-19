@@ -86,6 +86,36 @@ published with each release and on the website.
 
 ## How to use
 
+### Android keyboard: shared keys and text obfuscation
+
+Tap the recipient chip in the Kryptos keyboard to choose **Contact encryption**, **Shared key**,
+or an **Obfuscation (not secure)** mode. Contact encryption keeps the existing Signal workflow.
+
+**Shared key** needs no contact details, profile exchange, or recipient public key. Agree on a
+long, random password through a trusted channel. Type it in the keyboard's masked private field
+and tap the lock or Return to save; tap the unlock button to cancel. Your message draft is
+preserved while entering the key. Then type a message in private composition and tap the lock
+to insert ciphertext into the messenger. To read a reply, paste ciphertext into private
+composition (or copy it to the clipboard) and tap unlock with the same key selected.
+This uses the existing Argon2id/AES-GCM password format, compatible with the app's Password tab.
+The password is never saved to settings; hiding/closing the keyboard or locking the app clears it.
+The mode menu also offers **Change shared key** and **Forget shared key**.
+Text already typed into the messenger before switching modes has already been exposed to it.
+
+**Obfuscation is not encryption** and provides no confidentiality or authentication. The lock
+button applies the selected transform; unlock reverses it and shows the result inside the keyboard.
+Choose Caesar (default shift 3, configurable from 1 to 25), Pigpen text notation, full-text reverse,
+or reverse each non-whitespace word. Reverse modes preserve Unicode grapheme clusters, and word
+reverse preserves spacing and line breaks. Both people must select the same mode and Caesar shift.
+
+Pigpen uses portable text tokens instead of a custom font: A–I are `[1]`–`[9]`, J–R are
+`[1.]`–`[9.]`, S–V are `<1>`–`<4>`, and W–Z are `<1.>`–`<4.>`. Lowercase tokens have a `~`
+prefix; literal `[`, `<`, `~`, and backslashes are backslash-escaped. This notation preserves case
+and other text on round-trip. Add new transformations to `core/TextObfuscation.kt` and their
+keyboard labels to extend the mode menu without changing the encryption format.
+
+### Contact encryption
+
 1. Open the “Chats” tab and share your key with the recipient. To do this, select “My key” → “Show QR code” or copy the key and send it to the recipient.
 2. Add the recipient’s key using “Add contact”.
 3. Write a message in the application or in a messenger using the Kryptos keyboard and encrypt it.

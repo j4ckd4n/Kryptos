@@ -1,5 +1,21 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
+    <string name="kb_contact_mode">Kontaktverschlüsselung</string>
+    <string name="kb_shared_key_mode">Gemeinsamer Schlüssel</string>
+    <string name="kb_change_shared_key">Gemeinsamen Schlüssel ändern</string>
+    <string name="kb_forget_shared_key">Gemeinsamen Schlüssel vergessen</string>
+    <string name="kb_shared_key_forgotten">Gemeinsamer Schlüssel aus dem Tastaturspeicher gelöscht.</string>
+    <string name="kb_save_shared_key">Gemeinsamen Schlüssel speichern</string>
+    <string name="kb_shared_key_entry">Gemeinsames Passwort hier eingeben. Zum Speichern auf Schloss oder Eingabetaste tippen. Entsperren bricht ab. Ein langes, zufälliges Geheimnis verwenden.</string>
+    <string name="kb_shared_key_short">Schlüssel zu kurz (Mindestlänge: %1$d).</string>
+    <string name="kb_shared_private">Dieser Modus verwendet ein privates Textfeld. Der Schlüssel bleibt nur während der geöffneten Tastatursitzung gespeichert.</string>
+    <string name="kb_obfuscation_mode">Verschleierung (nicht sicher): %1$s</string>
+    <string name="kb_obfuscation_warning">Nur Verschleierung — keine Verschlüsselung. Jeder kann sie rückgängig machen.</string>
+    <string name="kb_caesar">Caesar-Chiffre</string>
+    <string name="kb_caesar_shift">Caesar-Verschiebung: %1$d</string>
+    <string name="kb_pigpen">Pigpen (Textnotation)</string>
+    <string name="kb_reverse_text">Text umkehren</string>
+    <string name="kb_reverse_words">Jedes Wort umkehren</string>
     <string name="app_name">Kryptos</string>
     <string name="keyboard_name">Kryptos-Tastatur</string>
 

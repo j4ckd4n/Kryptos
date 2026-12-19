@@ -53,6 +53,8 @@ import com.kryptos.android.R
 import com.kryptos.android.core.CachePurge
 import com.kryptos.android.core.ExpiringCache
 import com.kryptos.android.core.TaskQueue
+import com.kryptos.android.core.KryptosCore
+import com.kryptos.android.core.TextObfuscation
 import com.kryptos.android.core.sha256Hex
 import com.kryptos.android.signal.AppSettingsStore
 import com.kryptos.android.signal.DecryptCacheKey
@@ -121,6 +123,15 @@ class KryptosImeService : InputMethodService() {
     private lateinit var panelColumn: LinearLayout
     private var draft = ""
     private var caret = 0
+    private enum class MessageMode { CONTACT, SHARED_KEY, OBFUSCATION }
+    private var messageMode = MessageMode.CONTACT
+    private var obfuscation = TextObfuscation.Mode.CAESAR
+    private var caesarShift = 3
+    private var sharedKey: String? = null
+    private var editingSharedKey = false
+    private var messageDraft = ""
+    private var messageCaret = 0
+    private var keyGeneration = 0
 
     private var haptics = true
     private var vibration = AppSettingsStore.Vibration.LIGHT
@@ -154,7 +165,7 @@ class KryptosImeService : InputMethodService() {
     private var noLearningField = false
     private var noSuggestionsField = false
     private val noLearning: Boolean get() = composeOn || passwordField || noLearningField || noSuggestionsField
-    private val typingAidsAllowed: Boolean get() = !passwordField && !noSuggestionsField
+    private val typingAidsAllowed: Boolean get() = !editingSharedKey && !passwordField && !noSuggestionsField
     private var returnAction: Int? = null
 
     private val handler = Handler(Looper.getMainLooper())
@@ -584,11 +595,11 @@ class KryptosImeService : InputMethodService() {
         if (draft.isEmpty()) {
             draftView.setTextColor(palette.textSecondary)
             draftView.caretOffset = -1
-            draftView.text = getString(R.string.message)
+            draftView.text = getString(if (editingSharedKey) R.string.kb_shared_key_entry else R.string.message)
         } else {
             draftView.setTextColor(palette.text)
             draftView.caretColor = palette.text
-            draftView.text = draft
+            draftView.text = if (editingSharedKey) "*".repeat(draft.length) else draft
             draftView.caretOffset = caret
             val pos = caret
             draftView.post { runCatching { draftView.bringPointIntoView(pos) } }
@@ -849,9 +860,9 @@ class KryptosImeService : InputMethodService() {
         sendBadge?.visibility = if (on) View.VISIBLE else View.GONE
     }
 
-    private fun voiceButtonVisible(): Boolean = voiceOn && !passwordField
+    private fun voiceButtonVisible(): Boolean = voiceOn && !passwordField && !editingSharedKey
 
-    private fun fileButtonVisible(): Boolean = filesOn && !passwordField
+    private fun fileButtonVisible(): Boolean = filesOn && !passwordField && !editingSharedKey && messageMode == MessageMode.CONTACT
 
     private fun styleFileButton() {
         filesOn = AppSettingsStore.keyboardFiles
@@ -878,6 +889,10 @@ class KryptosImeService : InputMethodService() {
     }
 
     private fun toggleComposeMode() {
+        if (editingSharedKey || messageMode == MessageMode.SHARED_KEY) {
+            flash(getString(R.string.kb_shared_private), error = false)
+            return
+        }
         composeOn = !composeOn
         if (!composeForced) AppSettingsStore.keyboardCompose = composeOn
         applyFieldSize()
@@ -991,6 +1006,7 @@ class KryptosImeService : InputMethodService() {
 
     private fun refuseWhileLocked(): Boolean {
         if (!cryptoLocked()) return false
+        clearSharedKey()
         updateChips()
         crypto.execute {
             val keysLocked = SecureStore.keysLocked()
@@ -1021,6 +1037,125 @@ class KryptosImeService : InputMethodService() {
 
     private fun showContactMenu() {
         if (refuseWhileLocked()) return
+        if (encryptInFlight) return
+        if (editingSharedKey) {
+            showChipMenu(listOf(getString(R.string.kb_save_shared_key), getString(R.string.cancel)), -1) {
+                if (it == 0) saveSharedKey() else finishKeyEntry()
+            }
+            return
+        }
+        val modes = TextObfuscation.Mode.entries
+        val labels = buildList {
+            add(getString(R.string.kb_contact_mode))
+            add(getString(R.string.kb_shared_key_mode))
+            modes.forEach { add(getString(R.string.kb_obfuscation_mode, obfuscationLabel(it))) }
+            if (messageMode == MessageMode.SHARED_KEY) {
+                add(getString(R.string.kb_change_shared_key))
+                add(getString(R.string.kb_forget_shared_key))
+            }
+            if (messageMode == MessageMode.OBFUSCATION && obfuscation == TextObfuscation.Mode.CAESAR) {
+                add(getString(R.string.kb_caesar_shift, caesarShift))
+            }
+        }
+        val checked = when (messageMode) {
+            MessageMode.CONTACT -> 0
+            MessageMode.SHARED_KEY -> 1
+            MessageMode.OBFUSCATION -> 2 + modes.indexOf(obfuscation)
+        }
+        showChipMenu(labels, checked) { index ->
+            when {
+                index == 0 -> {
+                    messageMode = MessageMode.CONTACT
+                    updateChips()
+                    showRecipientMenu()
+                }
+                index == 1 -> {
+                    messageMode = MessageMode.SHARED_KEY
+                    keepInDraft(draft)
+                    updateChips()
+                    if (sharedKey == null) beginKeyEntry()
+                    else flash(getString(R.string.kb_shared_private), error = false)
+                }
+                index < 2 + modes.size -> {
+                    messageMode = MessageMode.OBFUSCATION
+                    obfuscation = modes[index - 2]
+                    updateChips()
+                    flash(getString(R.string.kb_obfuscation_warning), error = true)
+                }
+                messageMode == MessageMode.SHARED_KEY -> {
+                    if (index == 2 + modes.size) beginKeyEntry()
+                    else {
+                        clearSharedKey()
+                        flash(getString(R.string.kb_shared_key_forgotten), error = false)
+                    }
+                }
+                else -> showChipMenu((1..25).map { getString(R.string.kb_caesar_shift, it) }, caesarShift - 1) {
+                    caesarShift = it + 1
+                    updateChips()
+                }
+            }
+        }
+    }
+
+    private fun obfuscationLabel(mode: TextObfuscation.Mode): String = getString(when (mode) {
+        TextObfuscation.Mode.CAESAR -> R.string.kb_caesar
+        TextObfuscation.Mode.PIGPEN -> R.string.kb_pigpen
+        TextObfuscation.Mode.REVERSE_TEXT -> R.string.kb_reverse_text
+        TextObfuscation.Mode.REVERSE_WORDS -> R.string.kb_reverse_words
+    })
+
+    private fun beginKeyEntry() {
+        cancelVoice()
+        clearPinyin()
+        closeEmojiPanel()
+        messageDraft = draft
+        messageCaret = caret
+        editingSharedKey = true
+        draft = ""
+        caret = 0
+        shiftState = 0
+        autoShifted = false
+        keepInDraft("")
+        styleVoiceButton()
+        updateChips()
+        updateSuggestions()
+        flash(getString(R.string.kb_shared_key_entry), error = false)
+    }
+
+    private fun saveSharedKey() {
+        if (refuseWhileLocked()) return
+        if (draft.length < KryptosCore.MIN_PASSWORD_LENGTH) {
+            flash(getString(R.string.kb_shared_key_short, KryptosCore.MIN_PASSWORD_LENGTH), error = true)
+            return
+        }
+        sharedKey = draft
+        keyGeneration++
+        finishKeyEntry()
+        flash(getString(R.string.kb_shared_private), error = false)
+    }
+
+    private fun finishKeyEntry() {
+        if (!editingSharedKey) return
+        editingSharedKey = false
+        draft = messageDraft
+        caret = messageCaret.coerceIn(0, draft.length)
+        messageDraft = ""
+        messageCaret = 0
+        renderDraft()
+        styleVoiceButton()
+        updateChips()
+        updateAutoShift()
+        refreshKeys()
+        updateSuggestions()
+    }
+
+    private fun clearSharedKey() {
+        sharedKey = null
+        keyGeneration++
+        finishKeyEntry()
+    }
+
+    private fun showRecipientMenu() {
         val list = recipients
         if (list.isEmpty()) { flash(getString(R.string.kb_no_contacts), error = true); return }
         val current = currentRecipient()
@@ -1085,11 +1220,16 @@ class KryptosImeService : InputMethodService() {
         val profile = SignalService.profiles.value.firstOrNull { it.id == currentID }
         val profileName = if (locked) "Kryptos" else profile?.name ?: "Kryptos"
         val recipient = if (locked) null else currentRecipient()
-        val contactName = if (locked) "" else recipient?.name ?: getString(R.string.kb_select_contact)
+        val contactName = if (locked) "" else when {
+            editingSharedKey -> getString(R.string.kb_save_shared_key)
+            messageMode == MessageMode.SHARED_KEY -> getString(R.string.kb_shared_key_mode)
+            messageMode == MessageMode.OBFUSCATION -> obfuscationLabel(obfuscation)
+            else -> recipient?.name ?: getString(R.string.kb_select_contact)
+        }
         contactChip.visibility = if (locked) View.GONE else View.VISIBLE
         fileButton?.visibility = if (fileButtonVisible()) View.VISIBLE else View.GONE
         contactChipText.setCompoundDrawablesRelative(
-            if (recipient?.group == true) groupIcon(palette.text) else null, null, null, null,
+            if (messageMode == MessageMode.CONTACT && recipient?.group == true) groupIcon(palette.text) else null, null, null, null,
         )
         contactChipText.compoundDrawablePadding = dp(4f)
         applyChipBudget(profileName, contactName)
@@ -1553,6 +1693,7 @@ class KryptosImeService : InputMethodService() {
         sounds = AppSettingsStore.keyboardSounds
         autoDecrypt = AppSettingsStore.keyboardAutoDecrypt
         composeOn = AppSettingsStore.keyboardCompose
+        if (messageMode == MessageMode.SHARED_KEY) composeOn = true
         composeForced = AppSettingsStore.keyboardComposeAuto &&
             info?.packageName?.let { it in AppSettingsStore.composeAutoApps() } == true
         if (composeForced) composeOn = true
@@ -1637,6 +1778,7 @@ class KryptosImeService : InputMethodService() {
 
     override fun onWindowHidden() {
         super.onWindowHidden()
+        clearSharedKey()
         windowVisible = false
         ScreenDecryptService.keyboardChanged()
     }
@@ -1658,6 +1800,7 @@ class KryptosImeService : InputMethodService() {
 
     private fun cryptoSessionChanged() {
         if (cryptoLocked()) {
+            clearSharedKey()
             hideReveal()
             hideChipMenu()
             if (emojiOpen && emojiCategory < 0) showEmojiCategory(-1)
@@ -1673,6 +1816,7 @@ class KryptosImeService : InputMethodService() {
     }
 
     override fun onFinishInput() {
+        clearSharedKey()
         cancelVoice()
         cancelAssistedSend()
         KeyboardField.finished()
@@ -1706,6 +1850,7 @@ class KryptosImeService : InputMethodService() {
 
     override fun onFinishInputView(finishingInput: Boolean) {
         super.onFinishInputView(finishingInput)
+        clearSharedKey()
         handler.removeCallbacks(sessionWatch)
         clipboardManager.removePrimaryClipChangedListener(clipListener)
         cancelVoice()
@@ -1744,6 +1889,7 @@ class KryptosImeService : InputMethodService() {
     }
 
     override fun onDestroy() {
+        clearSharedKey()
         clipboardManager.removePrimaryClipChangedListener(clipListener)
         cancelAssistedSend()
         voice?.release()
@@ -1765,6 +1911,7 @@ class KryptosImeService : InputMethodService() {
     }
 
     private fun dropSensitiveState() {
+        clearSharedKey()
         cancelAssistedSend()
         cancelVoice()
         clearPinyin()
@@ -1948,8 +2095,16 @@ class KryptosImeService : InputMethodService() {
         if (voiceActive) return
         if (refuseWhileLocked()) return
         if (passwordField) { flash(getString(R.string.kb_password_field), error = true); return }
-        val contact = currentRecipient() ?: run { flash(getString(R.string.kb_no_contacts), error = true); return }
         if (encryptInFlight) return
+        if (editingSharedKey) { saveSharedKey(); return }
+        val mode = messageMode
+        val secret = sharedKey
+        val contact = if (mode == MessageMode.CONTACT) currentRecipient() else null
+        if (mode == MessageMode.CONTACT && contact == null) {
+            flash(getString(R.string.kb_no_contacts), error = true)
+            return
+        }
+        if (mode == MessageMode.SHARED_KEY && secret == null) { beginKeyEntry(); return }
         val intoDraft = composeOn
         val plain: String
         if (intoDraft) {
@@ -1963,50 +2118,83 @@ class KryptosImeService : InputMethodService() {
         }
         val target = fieldToken()
         val session = inputSession
-        val stegoWanted = AppSettingsStore.resolvedStegoLanguage() != null
+        val stegoWanted = mode == MessageMode.CONTACT && AppSettingsStore.resolvedStegoLanguage() != null
+        val transform = obfuscation
+        val shift = caesarShift
+        val generation = keyGeneration
+        val operation: () -> TransformedText = when (mode) {
+            MessageMode.CONTACT -> {
+                val recipient = requireNotNull(contact)
+                val seal: () -> TransformedText = {
+                    val sealed = SignalService.encryptTo(plain, recipient.chat)
+                    TransformedText(sealed.armored, stegoWanted && !sealed.hidden)
+                }
+                seal
+            }
+            MessageMode.SHARED_KEY -> {
+                val password = requireNotNull(secret)
+                val seal: () -> TransformedText = { TransformedText(KryptosCore.encrypt(plain, password)) }
+                seal
+            }
+            MessageMode.OBFUSCATION -> {
+                { TransformedText(TextObfuscation.encode(plain, transform, shift)) }
+            }
+        }
         encryptInFlight = true
         hostEdited = false
         if (intoDraft) {
-            encryptAndPlace(plain, contact, target, session, intoDraft, stegoWanted)
+            encryptAndPlace(plain, target, session, intoDraft, mode, generation, operation)
         } else {
             awaitFieldCleared(plain, target, session, SystemClock.uptimeMillis()) {
-                encryptAndPlace(plain, contact, target, session, intoDraft, stegoWanted)
+                encryptAndPlace(plain, target, session, intoDraft, mode, generation, operation)
             }
         }
     }
 
+    private data class TransformedText(val text: String, val stegoUnavailable: Boolean = false)
+
     private fun encryptAndPlace(
         plain: String,
-        contact: SignalService.Recipient,
         target: FieldToken?,
         session: Int,
         intoDraft: Boolean,
-        stegoWanted: Boolean,
+        mode: MessageMode,
+        generation: Int,
+        operation: () -> TransformedText,
     ) {
         crypto.execute {
-            val outcome = runCatching { SignalService.encryptTo(plain, contact.chat) }
-            val plainToken = stegoWanted && outcome.getOrNull()?.hidden == false
+            val outcome = runCatching { operation() }
+            val plainToken = outcome.getOrNull()?.stegoUnavailable == true
             val keysLocked = outcome.isFailure && SecureStore.keysLocked()
             handler.post {
                 encryptInFlight = false
+                if (cryptoLocked() || mode == MessageMode.SHARED_KEY && generation != keyGeneration) {
+                    flash(getString(R.string.kb_locked), error = true)
+                    return@post
+                }
                 outcome.onSuccess { sealed ->
-                    val armored = sealed.armored
+                    val armored = sealed.text
                     TypingMemory.forgetSession()
                     SuggestionEngine.persistAsync()
                     crypto.execute { runCatching { PinyinEngine.persist() } }
-                    if (intoDraft) {
+                    val draftUnchanged = !intoDraft || draft == plain
+                    if (intoDraft && draftUnchanged) {
                         draft = ""
                         caret = 0
                         renderDraft()
                     }
                     val ic = currentInputConnection
-                    if (ic != null && sameInput(target, session) && (intoDraft || (!hostEdited && fieldIsEmpty(ic)))) {
+                    if (ic != null && draftUnchanged && sameInput(target, session) && (intoDraft || (!hostEdited && fieldIsEmpty(ic)))) {
                         ic.commitText(armored, 1)
                         committedCipherTail = armored.takeLast(CIPHER_TAIL_CHARS)
-                        sendEncrypted(armored)
+                        if (mode != MessageMode.OBFUSCATION) sendEncrypted(armored)
                         flash(
-                            getString(if (plainToken) R.string.kb_stego_unavailable else R.string.kb_encrypted),
-                            error = plainToken,
+                            getString(when {
+                                mode == MessageMode.OBFUSCATION -> R.string.kb_obfuscation_warning
+                                plainToken -> R.string.kb_stego_unavailable
+                                else -> R.string.kb_encrypted
+                            }),
+                            error = plainToken || mode == MessageMode.OBFUSCATION,
                         )
                     } else {
                         copyCipher(this, armored)
@@ -2014,7 +2202,9 @@ class KryptosImeService : InputMethodService() {
                     }
                 }.onFailure { e ->
                     if (!intoDraft) {
-                        if (sameInput(target, session)) currentInputConnection?.commitText(plain, 1)
+                        if (sameInput(target, session) && !hostEdited &&
+                            currentInputConnection?.let { fieldIsEmpty(it) } == true
+                        ) currentInputConnection?.commitText(plain, 1)
                         else keepInDraft(plain)
                     }
                     flash(if (keysLocked) getString(R.string.storage_unavailable) else cryptoFailureMessage(e), error = true)
@@ -2118,6 +2308,11 @@ class KryptosImeService : InputMethodService() {
         if (voiceActive) return
         if (refuseWhileLocked()) return
         if (passwordField) { flash(getString(R.string.kb_password_field), error = true); return }
+        if (editingSharedKey) { finishKeyEntry(); return }
+        if (messageMode != MessageMode.CONTACT) {
+            decryptWithoutContact()
+            return
+        }
         val clip = clipboardText(this)
         for (candidate in listOf(clip, if (composeOn) draft else "")) {
             if (candidate.isBlank()) continue
@@ -2131,7 +2326,42 @@ class KryptosImeService : InputMethodService() {
         revealFrom(candidates) { flash(getString(R.string.decrypt_failed), error = true) }
     }
 
+    private fun decryptWithoutContact() {
+        if (encryptInFlight) return
+        val mode = messageMode
+        val password = sharedKey
+        if (mode == MessageMode.SHARED_KEY && password == null) { beginKeyEntry(); return }
+        val transform = obfuscation
+        val shift = caesarShift
+        val generation = keyGeneration
+        val session = inputSession
+        val candidates = listOf(if (composeOn) draft else "", clipboardText(this), fieldText())
+            .filter { it.isNotBlank() }.distinct()
+        if (candidates.isEmpty()) { flash(getString(R.string.decrypt_failed), error = true); return }
+        encryptInFlight = true
+        crypto.execute {
+            val outcome = runCatching {
+                if (mode == MessageMode.SHARED_KEY) {
+                    val token = candidates.firstOrNull { KryptosCore.containsMessage(it) }
+                        ?: throw IllegalArgumentException("No shared-key message")
+                    KryptosCore.decrypt(token, requireNotNull(password))
+                } else TextObfuscation.decode(candidates.first(), transform, shift)
+            }
+            handler.post {
+                encryptInFlight = false
+                if (cryptoLocked() || generation != keyGeneration || session != inputSession) return@post
+                outcome.onSuccess {
+                    showReveal(Revealed(
+                        getString(if (mode == MessageMode.SHARED_KEY) R.string.kb_shared_key_mode else R.string.kb_obfuscation_warning),
+                        it, false,
+                    ))
+                }.onFailure { flash(getString(R.string.decrypt_failed), error = true) }
+            }
+        }
+    }
+
     private fun autoDecryptClipboard(freshCopy: Boolean = false) {
+        if (messageMode != MessageMode.CONTACT || editingSharedKey) return
         if (passwordField) return
         if (revealOverlay.visibility == View.VISIBLE) return
         if (cryptoLocked()) { DecryptCache.clear(); return }
@@ -2274,6 +2504,11 @@ class KryptosImeService : InputMethodService() {
         else currentInputConnection?.getTextBeforeCursor(n, 0)?.toString() ?: ""
 
     private fun typeChar(s: String) {
+        if (editingSharedKey) {
+            insertDraft(s)
+            if (shiftState == 1) { shiftState = 0; refreshKeys() }
+            return
+        }
         noteHostEdit()
         if (isChinese) {
             val c = s.singleOrNull()
@@ -2310,6 +2545,15 @@ class KryptosImeService : InputMethodService() {
     }
 
     private fun backspace() {
+        if (editingSharedKey) {
+            if (caret > 0) {
+                val count = graphemeBack(draft, caret)
+                draft = draft.removeRange(caret - count, caret)
+                caret -= count
+                renderDraft()
+            }
+            return
+        }
         noteHostEdit()
         if (isChinese && pinyin.isNotEmpty()) {
             pinyin = pinyin.dropLast(1)
@@ -2379,6 +2623,7 @@ class KryptosImeService : InputMethodService() {
     }
 
     private fun spaceTapped() {
+        if (editingSharedKey) { insertDraft(" "); return }
         noteHostEdit()
         if (isChinese) {
             val best = candidates.firstOrNull()
@@ -2417,6 +2662,7 @@ class KryptosImeService : InputMethodService() {
     }
 
     private fun punctTapped(label: String) {
+        if (editingSharedKey) { insertDraft(label); return }
         val now = System.currentTimeMillis()
         if (PunctDoubleTap.replacesPeriod(
                 punctDoubleOn,
@@ -2435,6 +2681,7 @@ class KryptosImeService : InputMethodService() {
     }
 
     private fun returnTapped() {
+        if (editingSharedKey) { saveSharedKey(); return }
         noteHostEdit()
         if (isChinese && pinyin.isNotEmpty()) {
             val raw = pinyin
@@ -2565,6 +2812,7 @@ class KryptosImeService : InputMethodService() {
     }
 
     private fun updateAutoShift() {
+        if (editingSharedKey) return
         if (symbols || shiftState == 2) return
         val caps = autoCapsOn && (if (composeOn) draftWantsCaps() else hostWantsCaps())
         if (caps && shiftState == 0) { shiftState = 1; autoShifted = true }
@@ -2872,7 +3120,7 @@ class KryptosImeService : InputMethodService() {
     }
 
     private fun showKeyPopup(label: String, rectInWindow: RectF) {
-        if (passwordField || !keyPreview) return
+        if (editingSharedKey || passwordField || !keyPreview) return
         val text = keyPopupText ?: TextView(this).apply {
             textSize = 26f
             gravity = Gravity.CENTER
@@ -3146,6 +3394,7 @@ class KryptosImeService : InputMethodService() {
     }
 
     private fun openEmojiPanel() {
+        if (editingSharedKey) return
         if (emojiOpen) return
         val panel = emojiPanel ?: buildEmojiPanel().also {
             emojiPanel = it
@@ -3932,7 +4181,7 @@ class KryptosImeService : InputMethodService() {
         }
 
         private fun keyDescription(key: Key): String = when (key.id) {
-            "char", "punct", "comma" -> if (passwordField) getString(R.string.kb_a11y_hidden) else key.label
+            "char", "punct", "comma" -> if (editingSharedKey || passwordField) getString(R.string.kb_a11y_hidden) else key.label
             "space" -> getString(R.string.kb_a11y_space)
             "bs" -> getString(R.string.kb_a11y_backspace)
             "ret" -> getString(R.string.kb_a11y_enter)

@@ -1,5 +1,21 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
+    <string name="kb_contact_mode">Criptografia com contato</string>
+    <string name="kb_shared_key_mode">Chave compartilhada</string>
+    <string name="kb_change_shared_key">Alterar chave compartilhada</string>
+    <string name="kb_forget_shared_key">Esquecer chave compartilhada</string>
+    <string name="kb_shared_key_forgotten">Chave compartilhada apagada da memória do teclado.</string>
+    <string name="kb_save_shared_key">Salvar chave compartilhada</string>
+    <string name="kb_shared_key_entry">Digite a senha compartilhada aqui e toque no cadeado ou Enter para salvar. Desbloquear cancela. Use um segredo longo e aleatório.</string>
+    <string name="kb_shared_key_short">Chave muito curta (comprimento mínimo: %1$d).</string>
+    <string name="kb_shared_private">Este modo usa composição privada. A chave fica na memória apenas enquanto a sessão do teclado está aberta.</string>
+    <string name="kb_obfuscation_mode">Ofuscação (não segura): %1$s</string>
+    <string name="kb_obfuscation_warning">Apenas ofuscação — não é criptografia. Qualquer pessoa pode revertê-la.</string>
+    <string name="kb_caesar">Cifra de César</string>
+    <string name="kb_caesar_shift">Deslocamento de César: %1$d</string>
+    <string name="kb_pigpen">Pigpen (notação de texto)</string>
+    <string name="kb_reverse_text">Inverter texto</string>
+    <string name="kb_reverse_words">Inverter cada palavra</string>
     <string name="app_name">Kryptos</string>
     <string name="keyboard_name">Teclado Kryptos</string>
 

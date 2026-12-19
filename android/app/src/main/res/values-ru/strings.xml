@@ -1,5 +1,21 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
+    <string name="kb_contact_mode">Шифрование для контакта</string>
+    <string name="kb_shared_key_mode">Общий ключ</string>
+    <string name="kb_change_shared_key">Изменить общий ключ</string>
+    <string name="kb_forget_shared_key">Забыть общий ключ</string>
+    <string name="kb_shared_key_forgotten">Общий ключ удалён из памяти клавиатуры.</string>
+    <string name="kb_save_shared_key">Сохранить общий ключ</string>
+    <string name="kb_shared_key_entry">Введите общий пароль здесь и нажмите замок или Enter для сохранения. Открытый замок отменяет ввод. Используйте длинный случайный секрет.</string>
+    <string name="kb_shared_key_short">Ключ слишком короткий (минимальная длина: %1$d).</string>
+    <string name="kb_shared_private">Этот режим использует приватное поле ввода. Ключ хранится только пока открыт сеанс клавиатуры.</string>
+    <string name="kb_obfuscation_mode">Обфускация (небезопасно): %1$s</string>
+    <string name="kb_obfuscation_warning">Только обфускация — не шифрование. Любой может обратить её.</string>
+    <string name="kb_caesar">Шифр Цезаря</string>
+    <string name="kb_caesar_shift">Сдвиг Цезаря: %1$d</string>
+    <string name="kb_pigpen">Pigpen (текстовая запись)</string>
+    <string name="kb_reverse_text">Перевернуть текст</string>
+    <string name="kb_reverse_words">Перевернуть каждое слово</string>
     <string name="app_name">Kryptos</string>
     <string name="keyboard_name">Клавиатура Kryptos</string>
 

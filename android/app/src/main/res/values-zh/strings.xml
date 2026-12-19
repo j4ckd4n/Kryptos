@@ -1,5 +1,21 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
+    <string name="kb_contact_mode">联系人加密</string>
+    <string name="kb_shared_key_mode">共享密钥</string>
+    <string name="kb_change_shared_key">更改共享密钥</string>
+    <string name="kb_forget_shared_key">忘记共享密钥</string>
+    <string name="kb_shared_key_forgotten">共享密钥已从键盘内存中清除。</string>
+    <string name="kb_save_shared_key">保存共享密钥</string>
+    <string name="kb_shared_key_entry">在此输入共享密码，点击锁或回车保存。解锁按钮取消输入。请使用长且随机的共享密码。</string>
+    <string name="kb_shared_key_short">密钥太短（最小长度：%1$d）。</string>
+    <string name="kb_shared_private">此模式使用私密输入。密钥仅在键盘会话打开期间保留在内存中。</string>
+    <string name="kb_obfuscation_mode">混淆（不安全）：%1$s</string>
+    <string name="kb_obfuscation_warning">仅混淆，不是加密。任何人都能还原。</string>
+    <string name="kb_caesar">凯撒密码</string>
+    <string name="kb_caesar_shift">凯撒位移：%1$d</string>
+    <string name="kb_pigpen">猪圈密码（文本符号）</string>
+    <string name="kb_reverse_text">反转全文</string>
+    <string name="kb_reverse_words">反转每个单词</string>
     <string name="app_name">Kryptos</string>
     <string name="keyboard_name">Kryptos 键盘</string>
     <string name="tab_chats">对话</string>
