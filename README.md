@@ -92,14 +92,24 @@ Tap the recipient chip in the Kryptos keyboard to choose **Contact encryption**,
 or an **Obfuscation (not secure)** mode. Contact encryption keeps the existing Signal workflow.
 
 **Shared key** needs no contact details, profile exchange, or recipient public key. Agree on a
-long, random password through a trusted channel. Type it in the keyboard's masked private field
-and tap the lock or Return to save; tap the unlock button to cancel. Your message draft is
-preserved while entering the key. Then type a message in private composition and tap the lock
+long, random password through a trusted channel. Choose **Add shared key**, enter a name, then
+type the password in the keyboard's masked private field. Tap the lock or Return after each
+step; tap unlock to cancel. Your message draft is preserved while entering the key.
+Select a saved key and **Use this key**, then type a message in private composition and tap the lock
 to insert ciphertext into the messenger. To read a reply, paste ciphertext into private
 composition (or copy it to the clipboard) and tap unlock with the same key selected.
 This uses the existing Argon2id/AES-GCM password format, compatible with the app's Password tab.
-The password is never saved to settings; hiding/closing the keyboard or locking the app clears it.
-The mode menu also offers **Change shared key** and **Forget shared key**.
+Named keys are stored using the app's Android Keystore-protected encrypted storage, not ordinary
+settings. Manage them in the app's **Password → Saved shared keys** card or the keyboard's shared-key
+menu: add, select, rename, replace the password, or delete with confirmation. Both interfaces
+show the creation date and last password-change date. Renaming does not reset either date.
+Saved secrets are loaded only for an operation; closing the keyboard clears secret-entry memory,
+not saved keys. App lock gates access, and emergency wipe removes the store with other app data.
+The keyboard's **Forget shared key** clears only the active selection.
+
+For rotation, add a new named key and retain the old one to read earlier messages. Replacing or
+deleting a password does not retain its previous value. Saved keys are local to this device and
+are not currently included in Kryptos's key archive export.
 Text already typed into the messenger before switching modes has already been exposed to it.
 
 **Obfuscation is not encryption** and provides no confidentiality or authentication. The lock

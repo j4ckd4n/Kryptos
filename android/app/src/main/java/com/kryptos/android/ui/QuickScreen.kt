@@ -16,11 +16,15 @@ import androidx.compose.material.icons.outlined.FileCopy
 import androidx.compose.material3.LocalTextStyle
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
@@ -32,9 +36,13 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.kryptos.android.R
 import com.kryptos.android.core.KryptosCore
+import com.kryptos.android.security.AppLock
 import com.kryptos.android.signal.AppSettingsStore
+import com.kryptos.android.store.SharedKeyInfo
+import com.kryptos.android.store.SharedKeyStore
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.NonCancellable
+import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
@@ -42,16 +50,47 @@ import kotlinx.coroutines.withContext
 fun QuickScreen(modifier: Modifier = Modifier) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
+    val lowMemoryMessage = stringResource(R.string.low_memory)
+    val encryptFailedMessage = stringResource(R.string.encrypt_failed)
+    val wrongPasswordMessage = stringResource(R.string.wrong_password)
     var encrypting by remember { mutableStateOf(true) }
     var text by remember { mutableStateOf("") }
     var password by remember { mutableStateOf("") }
     var result by remember { mutableStateOf("") }
+    var resultStoreVersion by remember { mutableLongStateOf(0L) }
     var error by remember { mutableStateOf<String?>(null) }
     var autoCopied by remember { mutableStateOf(false) }
     var busy by remember { mutableStateOf(false) }
+    var selectedKeyId by rememberSaveable { mutableStateOf<String?>(null) }
+    var sharedKeys by remember { mutableStateOf(emptyList<SharedKeyInfo>()) }
+    var keysAvailable by remember { mutableStateOf(false) }
+    var inputVersion by remember { mutableLongStateOf(0L) }
+    val keyChanges by SharedKeyStore.changes.collectAsState()
+    val locked by AppLock.locked.collectAsState()
+    val shielded by AppLock.shielded.collectAsState()
 
     fun reset() {
+        inputVersion++
         result = ""; error = null; autoCopied = false
+    }
+
+    LaunchedEffect(keyChanges, locked, shielded) {
+        reset()
+        keysAvailable = false
+        sharedKeys = emptyList()
+        if (AppLock.isCryptoSessionLocked(context)) {
+            password = ""
+            return@LaunchedEffect
+        }
+        val outcome = withContext(Dispatchers.IO) { runCatching { SharedKeyStore.list() } }
+        if (AppLock.isCryptoSessionLocked(context) || keyChanges != SharedKeyStore.changes.value) {
+            return@LaunchedEffect
+        }
+        outcome.onSuccess { keys ->
+            sharedKeys = keys
+            keysAvailable = true
+            if (selectedKeyId != null && keys.none { it.id == selectedKeyId }) selectedKeyId = null
+        }.onFailure { error = SharedKeyStore.errorMessage(context, it) }
     }
 
     KScreen(
@@ -65,26 +104,38 @@ fun QuickScreen(modifier: Modifier = Modifier) {
             onSelect = { encrypting = it == 0; reset() },
         )
 
+        SharedKeysCard(sharedKeys, selectedKeyId, keysAvailable) { id ->
+            selectedKeyId = id
+            password = ""
+            reset()
+        }
+
         GlassCard {
             FieldLabel(stringResource(R.string.password))
-            KTextField(
-                password, { password = it },
-                placeholder = stringResource(R.string.shared_secret),
-                password = true,
-                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
-                error = if (encrypting && password.isNotEmpty() && password.length < KryptosCore.MIN_PASSWORD_LENGTH) {
-                    stringResource(R.string.password_min_length)
-                } else {
-                    null
-                },
-            )
+            if (selectedKeyId == null) {
+                KTextField(
+                    password, { password = it; reset() },
+                    placeholder = stringResource(R.string.shared_secret),
+                    password = true,
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
+                    error = if (encrypting && password.isNotEmpty() && password.length < KryptosCore.MIN_PASSWORD_LENGTH) {
+                        stringResource(R.string.password_min_length)
+                    } else {
+                        null
+                    },
+                )
+            } else {
+                sharedKeys.firstOrNull { it.id == selectedKeyId }?.let {
+                    Text(stringResource(R.string.shared_key_selected, it.name), color = K.textPrimary)
+                }
+            }
             FieldLabel(stringResource(if (encrypting) R.string.label_message_text else R.string.label_encrypted_block))
             KTextField(
                 text,
                 {
                     text = it
-                    autoCopied = false
-                    if (encrypting && KryptosCore.containsMessage(it)) { encrypting = false; result = "" }
+                    reset()
+                    if (encrypting && KryptosCore.containsMessage(it)) encrypting = false
                 },
                 mono = !encrypting,
                 minLines = 5,
@@ -98,8 +149,8 @@ fun QuickScreen(modifier: Modifier = Modifier) {
                     accent = true,
                 ) {
                     text = clipboardText(context)
-                    autoCopied = false
-                    if (encrypting && KryptosCore.containsMessage(text)) { encrypting = false; result = "" }
+                    reset()
+                    if (encrypting && KryptosCore.containsMessage(text)) encrypting = false
                 }
                 Spacer(Modifier.width(12.dp))
                 PrimaryButton(
@@ -107,40 +158,58 @@ fun QuickScreen(modifier: Modifier = Modifier) {
                     Modifier.weight(1f),
                     icon = if (encrypting) Icons.Default.Lock else Icons.Default.LockOpen,
                     enabled = text.isNotBlank() &&
-                        if (encrypting) password.length >= KryptosCore.MIN_PASSWORD_LENGTH
-                        else password.isNotEmpty(),
+                        (if (selectedKeyId != null) keysAvailable
+                        else if (encrypting) password.length >= KryptosCore.MIN_PASSWORD_LENGTH
+                        else password.isNotEmpty()) && !AppLock.isCryptoSessionLocked(context),
                     busy = busy,
                 ) {
-                    error = null
-                    autoCopied = false
+                    reset()
                     busy = true
                     val enc = encrypting
                     val body = text
-                    val secret = password
+                    val manualSecret = password
+                    val keyId = selectedKeyId
+                    val version = inputVersion
+                    val storeVersion = SharedKeyStore.changes.value
                     scope.launch {
-                        val outcome = withContext(Dispatchers.Default + NonCancellable) {
-                            runCatching {
-                                if (enc) {
-                                    KryptosCore.encrypt(body, secret, AppSettingsStore.lengthPadding)
-                                        .also { copyCipher(context, it, null) }
-                                } else {
-                                    KryptosCore.decrypt(body, secret)
+                        var keyFailure = false
+                        try {
+                            val outcome = runCatching {
+                                val secret = if (keyId == null) manualSecret else {
+                                    try {
+                                        withContext(Dispatchers.IO) { SharedKeyStore.secret(keyId) }
+                                    } catch (e: Exception) {
+                                        keyFailure = true
+                                        throw e
+                                    }
+                                }
+                                currentCoroutineContext().ensureActive()
+                                withContext(Dispatchers.Default) {
+                                    if (enc) KryptosCore.encrypt(body, secret, AppSettingsStore.lengthPadding)
+                                    else KryptosCore.decrypt(body, secret)
                                 }
                             }
-                        }
-                        busy = false
-                        outcome.onSuccess {
-                            result = it
-                            autoCopied = enc
-                        }.onFailure { e ->
-                            result = ""
-                            error = context.getString(
-                                when {
-                                    e is OutOfMemoryError -> R.string.low_memory
-                                    enc -> R.string.encrypt_failed
-                                    else -> R.string.wrong_password
+                            currentCoroutineContext().ensureActive()
+                            if (AppLock.isCryptoSessionLocked(context) || version != inputVersion ||
+                                storeVersion != SharedKeyStore.changes.value
+                            ) return@launch
+                            outcome.onSuccess {
+                                resultStoreVersion = storeVersion
+                                result = it
+                                if (enc && !AppLock.isCryptoSessionLocked(context)) {
+                                    copyCipher(context, it, null)
+                                    autoCopied = true
                                 }
-                            )
+                            }.onFailure { e ->
+                                error = if (keyFailure) SharedKeyStore.errorMessage(context, e)
+                                else when {
+                                    e is OutOfMemoryError -> lowMemoryMessage
+                                    enc -> encryptFailedMessage
+                                    else -> wrongPasswordMessage
+                                }
+                            }
+                        } finally {
+                            busy = false
                         }
                     }
                 }
@@ -148,17 +217,22 @@ fun QuickScreen(modifier: Modifier = Modifier) {
         }
 
         error?.let { Banner(it, BannerKind.Error) }
-        if (autoCopied) Banner(stringResource(R.string.copied_banner), BannerKind.Success)
+        if (autoCopied && resultStoreVersion == keyChanges && !AppLock.isCryptoSessionLocked(context)) {
+            Banner(stringResource(R.string.copied_banner), BannerKind.Success)
+        }
 
-        if (result.isNotEmpty()) {
-            ResultCard(result, encrypting)
+        if (result.isNotEmpty() && resultStoreVersion == keyChanges &&
+            !AppLock.isCryptoSessionLocked(context)
+        ) {
+            ResultCard(result, encrypting, resultStoreVersion)
         }
     }
 }
 
 @Composable
-private fun ResultCard(result: String, encrypting: Boolean) {
+private fun ResultCard(result: String, encrypting: Boolean, storeVersion: Long) {
     val context = LocalContext.current
+    val copiedMessage = stringResource(R.string.copied)
     GlassCard {
         FieldLabel(stringResource(if (encrypting) R.string.label_ready else R.string.label_decrypted))
         Text(
@@ -178,7 +252,11 @@ private fun ResultCard(result: String, encrypting: Boolean) {
                 Modifier.weight(1f),
                 icon = Icons.Outlined.FileCopy,
                 accent = true,
-            ) { copySensitive(context, result, context.getString(R.string.copied)) }
+            ) {
+                if (!AppLock.isCryptoSessionLocked(context) && storeVersion == SharedKeyStore.changes.value) {
+                    copySensitive(context, result, copiedMessage)
+                }
+            }
             Spacer(Modifier.width(12.dp))
             ShareButton(result, plaintext = !encrypting, modifier = Modifier.weight(1f))
         }
