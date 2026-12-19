@@ -1,5 +1,32 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
+    <string name="cipher_options_title">Ciphers</string>
+    <string name="cipher_options_description">Choose the active cipher, obfuscator, key, and overlay options for the keyboard and app.</string>
+    <string name="cipher_mode">Choose mode</string>
+    <string name="cipher_kind_contact">Signal contacts</string>
+    <string name="cipher_kind_shared">Shared-key encryption</string>
+    <string name="cipher_kind_obfuscation">Text obfuscation</string>
+    <string name="cipher_overlay_enabled">Automatic overlay decoding</string>
+    <string name="cipher_overlay_description">Requires on-screen decryption and accessibility access in Settings. Only marked messages are decoded, using the selected mode, Caesar shift, or saved key. Other modes are never guessed.</string>
+    <string name="cipher_selected_key">Selected shared key</string>
+    <string name="cipher_select_key">Choose a saved key</string>
+    <string name="cipher_options_saved">Cipher options saved.</string>
+    <string name="cipher_obfuscation_description">Obfuscation is not encryption. New messages include a visible mode marker for safe overlay detection. Ordinary chat text is never deobfuscated automatically.</string>
+    <string name="cipher_pig_latin_description">Reversible Pig Latin adds ~n; rotation hints to words, preserving spelling, case, and punctuation.</string>
+    <string name="cipher_leet_description">Reversible leetspeak uses a=4, e=3, i=!, l=1, o=0, s=5, t=7; ~ marks uppercase and backslashes escape literal symbols.</string>
+    <string name="cipher_options">Options</string>
+    <string name="cipher_options_failed">Could not read or save cipher options. Unlock the app and try again.</string>
+    <string name="cipher_rot13">ROT13</string>
+    <string name="cipher_atbash">Atbash</string>
+    <string name="cipher_base64">Base64</string>
+    <string name="cipher_hex">Hex encoding</string>
+    <string name="cipher_pig_latin">Pig Latin (reversible)</string>
+    <string name="cipher_leet">Leetspeak (reversible)</string>
+    <string name="cipher_decode_failed">Could not decode; try another mode or key.</string>
+    <string name="cipher_overlay_disable">Disable automatic overlay decoding</string>
+    <string name="cipher_overlay_enable">Enable automatic overlay decoding</string>
+    <string name="cipher_edit_selected_key">Edit selected key</string>
+    <string name="cipher_manage_keys">Manage saved keys</string>
     <string name="kb_edit_host">Edit messenger field</string>
     <string name="kb_edit_private">Return to private composition</string>
     <string name="kb_host_edit_warning">Editing the messenger field. Text typed here is visible to the messenger; use private composition for sensitive text.</string>

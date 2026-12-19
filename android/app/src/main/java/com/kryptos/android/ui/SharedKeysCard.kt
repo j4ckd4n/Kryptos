@@ -45,6 +45,7 @@ internal fun SharedKeysCard(
     keys: List<SharedKeyInfo>,
     selectedId: String?,
     available: Boolean,
+    manualLabel: String? = null,
     onSelect: (String?) -> Unit,
 ) {
     val context = LocalContext.current
@@ -78,7 +79,7 @@ internal fun SharedKeysCard(
             Banner(stringResource(R.string.shared_key_selected, it.name), BannerKind.Success)
         }
         SecondaryButton(
-            stringResource(R.string.shared_key_manual),
+            manualLabel ?: stringResource(R.string.shared_key_manual),
             Modifier.fillMaxWidth(),
             enabled = !busy,
             accent = selectedId == null,

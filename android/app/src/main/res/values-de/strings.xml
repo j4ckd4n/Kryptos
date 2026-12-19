@@ -1,5 +1,32 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
+    <string name="cipher_options_title">Chiffren</string>
+    <string name="cipher_options_description">Aktive Chiffre, Verschleierung, Schlüssel und Overlay-Optionen für Tastatur und App wählen.</string>
+    <string name="cipher_mode">Modus wählen</string>
+    <string name="cipher_kind_contact">Signal-Kontakte</string>
+    <string name="cipher_kind_shared">Gemeinsamer Schlüssel</string>
+    <string name="cipher_kind_obfuscation">Textverschleierung</string>
+    <string name="cipher_overlay_enabled">Automatische Overlay-Dekodierung</string>
+    <string name="cipher_overlay_description">Benötigt Bildschirmentschlüsselung und Bedienungshilfen-Zugriff in den Einstellungen. Nur markierte Nachrichten werden mit gewähltem Modus, Caesar-Verschiebung oder Schlüssel dekodiert. Andere Modi werden nicht erraten.</string>
+    <string name="cipher_selected_key">Gewählter gemeinsamer Schlüssel</string>
+    <string name="cipher_select_key">Gespeicherten Schlüssel wählen</string>
+    <string name="cipher_options_saved">Chiffren-Optionen gespeichert.</string>
+    <string name="cipher_obfuscation_description">Verschleierung ist keine Verschlüsselung. Neue Nachrichten tragen eine sichtbare Modusmarkierung. Normaler Chattext wird niemals automatisch zurückgewandelt.</string>
+    <string name="cipher_pig_latin_description">Umkehrbares Pig Latin ergänzt Wörter mit ~n; als Rotationshinweis. Schreibweise, Großschreibung und Satzzeichen bleiben erhalten.</string>
+    <string name="cipher_leet_description">Umkehrbares Leetspeak nutzt a=4, e=3, i=!, l=1, o=0, s=5, t=7. ~ markiert Großbuchstaben; Backslashes schützen wörtliche Symbole.</string>
+    <string name="cipher_options">Optionen</string>
+    <string name="cipher_options_failed">Chiffren-Optionen konnten nicht gelesen oder gespeichert werden. App entsperren und erneut versuchen.</string>
+    <string name="cipher_rot13">ROT13</string>
+    <string name="cipher_atbash">Atbash</string>
+    <string name="cipher_base64">Base64</string>
+    <string name="cipher_hex">Hex-Kodierung</string>
+    <string name="cipher_pig_latin">Pig Latin (umkehrbar)</string>
+    <string name="cipher_leet">Leetspeak (umkehrbar)</string>
+    <string name="cipher_decode_failed">Dekodierung fehlgeschlagen. Anderen Modus oder Schlüssel versuchen.</string>
+    <string name="cipher_overlay_disable">Automatische Overlay-Dekodierung ausschalten</string>
+    <string name="cipher_overlay_enable">Automatische Overlay-Dekodierung einschalten</string>
+    <string name="cipher_edit_selected_key">Gewählten Schlüssel bearbeiten</string>
+    <string name="cipher_manage_keys">Gespeicherte Schlüssel verwalten</string>
     <string name="kb_edit_host">Messenger-Textfeld bearbeiten</string>
     <string name="kb_edit_private">Zur privaten Texteingabe zurück</string>
     <string name="kb_host_edit_warning">Messenger-Textfeld aktiv. Hier eingegebener Text ist für den Messenger sichtbar. Für sensible Texte die private Eingabe verwenden.</string>

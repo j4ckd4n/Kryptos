@@ -1,5 +1,32 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
+    <string name="cipher_options_title">Шифры</string>
+    <string name="cipher_options_description">Выберите шифр, обфускатор, ключ и параметры оверлея для клавиатуры и приложения.</string>
+    <string name="cipher_mode">Выбрать режим</string>
+    <string name="cipher_kind_contact">Контакты Signal</string>
+    <string name="cipher_kind_shared">Шифрование общим ключом</string>
+    <string name="cipher_kind_obfuscation">Обфускация текста</string>
+    <string name="cipher_overlay_enabled">Автоматическое декодирование на экране</string>
+    <string name="cipher_overlay_description">Требуется расшифровка на экране и доступ к специальным возможностям в Настройках. Обрабатываются только помеченные сообщения с выбранным режимом, сдвигом Цезаря или ключом. Другие режимы не перебираются.</string>
+    <string name="cipher_selected_key">Выбранный общий ключ</string>
+    <string name="cipher_select_key">Выбрать сохранённый ключ</string>
+    <string name="cipher_options_saved">Параметры шифра сохранены.</string>
+    <string name="cipher_obfuscation_description">Обфускация — не шифрование. Новые сообщения содержат видимую метку режима. Обычный текст чата никогда не деобфусцируется автоматически.</string>
+    <string name="cipher_pig_latin_description">Обратимый Pig Latin добавляет подсказки сдвига ~n; к словам, сохраняя написание, регистр и пунктуацию.</string>
+    <string name="cipher_leet_description">Обратимый Leetspeak использует a=4, e=3, i=!, l=1, o=0, s=5, t=7. ~ обозначает верхний регистр, обратная косая черта экранирует символы.</string>
+    <string name="cipher_options">Параметры</string>
+    <string name="cipher_options_failed">Не удалось прочитать или сохранить параметры. Разблокируйте приложение и повторите.</string>
+    <string name="cipher_rot13">ROT13</string>
+    <string name="cipher_atbash">Атбаш</string>
+    <string name="cipher_base64">Base64</string>
+    <string name="cipher_hex">Шестнадцатеричное кодирование</string>
+    <string name="cipher_pig_latin">Pig Latin (обратимый)</string>
+    <string name="cipher_leet">Leetspeak (обратимый)</string>
+    <string name="cipher_decode_failed">Не удалось декодировать. Попробуйте другой режим или ключ.</string>
+    <string name="cipher_overlay_disable">Отключить автоматическое декодирование на экране</string>
+    <string name="cipher_overlay_enable">Включить автоматическое декодирование на экране</string>
+    <string name="cipher_edit_selected_key">Изменить выбранный ключ</string>
+    <string name="cipher_manage_keys">Управлять сохранёнными ключами</string>
     <string name="kb_edit_host">Редактировать поле мессенджера</string>
     <string name="kb_edit_private">Вернуться к приватному вводу</string>
     <string name="kb_host_edit_warning">Активно поле мессенджера. Он видит введённый здесь текст. Для конфиденциального текста используйте приватный ввод.</string>

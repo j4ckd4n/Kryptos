@@ -1,5 +1,32 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
+    <string name="cipher_options_title">Cifrados</string>
+    <string name="cipher_options_description">Elige el cifrado, ofuscador, clave y opciones de superposición para el teclado y la app.</string>
+    <string name="cipher_mode">Elegir modo</string>
+    <string name="cipher_kind_contact">Contactos Signal</string>
+    <string name="cipher_kind_shared">Cifrado con clave compartida</string>
+    <string name="cipher_kind_obfuscation">Ofuscación de texto</string>
+    <string name="cipher_overlay_enabled">Decodificación automática en pantalla</string>
+    <string name="cipher_overlay_description">Requiere descifrado en pantalla y acceso de accesibilidad en Ajustes. Solo procesa mensajes marcados con el modo, desplazamiento César o clave seleccionados. No intenta adivinar otros modos.</string>
+    <string name="cipher_selected_key">Clave compartida seleccionada</string>
+    <string name="cipher_select_key">Elegir clave guardada</string>
+    <string name="cipher_options_saved">Opciones de cifrado guardadas.</string>
+    <string name="cipher_obfuscation_description">La ofuscación no es cifrado. Los mensajes nuevos llevan una marca visible de modo. El texto normal del chat nunca se desofusca automáticamente.</string>
+    <string name="cipher_pig_latin_description">Pig Latin reversible añade pistas de rotación ~n; a las palabras y conserva escritura, mayúsculas y puntuación.</string>
+    <string name="cipher_leet_description">Leetspeak reversible usa a=4, e=3, i=!, l=1, o=0, s=5, t=7; ~ marca mayúsculas y las barras inversas escapan símbolos literales.</string>
+    <string name="cipher_options">Opciones</string>
+    <string name="cipher_options_failed">No se pudieron leer o guardar las opciones. Desbloquea la app e inténtalo de nuevo.</string>
+    <string name="cipher_rot13">ROT13</string>
+    <string name="cipher_atbash">Atbash</string>
+    <string name="cipher_base64">Base64</string>
+    <string name="cipher_hex">Codificación hexadecimal</string>
+    <string name="cipher_pig_latin">Pig Latin (reversible)</string>
+    <string name="cipher_leet">Leetspeak (reversible)</string>
+    <string name="cipher_decode_failed">No se pudo decodificar; prueba otro modo o clave.</string>
+    <string name="cipher_overlay_disable">Desactivar decodificación automática en pantalla</string>
+    <string name="cipher_overlay_enable">Activar decodificación automática en pantalla</string>
+    <string name="cipher_edit_selected_key">Editar clave seleccionada</string>
+    <string name="cipher_manage_keys">Gestionar claves guardadas</string>
     <string name="kb_edit_host">Editar campo del mensajero</string>
     <string name="kb_edit_private">Volver a composición privada</string>
     <string name="kb_host_edit_warning">Editando el campo del mensajero. El texto escrito aquí es visible para él; usa composición privada para texto sensible.</string>

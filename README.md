@@ -88,14 +88,17 @@ published with each release and on the website.
 
 ### Android keyboard: shared keys and text obfuscation
 
-Tap the recipient chip in the Kryptos keyboard to choose **Contact encryption**, **Shared key**,
+Tap the left mode/profile chip in the Kryptos keyboard to choose **Contact encryption**, **Shared key**,
 or an **Obfuscation (not secure)** mode. Contact encryption keeps the existing Signal workflow.
+The second chip selects a contact or saved key, or opens the selected obfuscator's options.
+Hold the left chip in contact mode to switch Signal profiles. Saved keys now activate with one
+tap; **Edit selected key** and **Manage saved keys** expose editing, deletion, and dates separately.
 
 **Shared key** needs no contact details, profile exchange, or recipient public key. Agree on a
 long, random password through a trusted channel. Choose **Add shared key**, enter a name, then
 type the password in the keyboard's masked private field. Tap the lock or Return after each
 step; tap unlock to cancel. Your message draft is preserved while entering the key.
-Select a saved key and **Use this key**, then type a message in private composition and tap the lock
+Select a saved key, then type a message in private composition and tap the lock
 to insert ciphertext into the messenger. To read a reply, paste ciphertext into private
 composition (or copy it to the clipboard) and tap unlock with the same key selected.
 This uses the existing Argon2id/AES-GCM password format, compatible with the app's Password tab.
@@ -118,7 +121,8 @@ in its mode menu) lets you edit or delete text in the messenger. Switch back wit
 **Obfuscation is not encryption** and provides no confidentiality or authentication. The lock
 button applies the selected transform; unlock reverses it and shows the result inside the keyboard.
 Choose Caesar (default shift 3, configurable from 1 to 25), Pigpen text notation, full-text reverse,
-or reverse each non-whitespace word. Reverse modes preserve Unicode grapheme clusters, and word
+reverse each non-whitespace word, ROT13, Atbash, Base64, hex encoding, reversible Pig Latin,
+or reversible leetspeak. Reverse modes preserve Unicode grapheme clusters, and word
 reverse preserves spacing and line breaks. Both people must select the same mode and Caesar shift.
 
 Pigpen uses portable text tokens instead of a custom font: A–I are `[1]`–`[9]`, J–R are
@@ -126,6 +130,34 @@ Pigpen uses portable text tokens instead of a custom font: A–I are `[1]`–`[9
 prefix; literal `[`, `<`, `~`, and backslashes are backslash-escaped. This notation preserves case
 and other text on round-trip. Add new transformations to `core/TextObfuscation.kt` and their
 keyboard labels to extend the mode menu without changing the encryption format.
+
+The app's **Ciphers** tab has dedicated mode, Caesar shift, saved-key management, and automatic
+overlay controls. Its saved selection is shared with the keyboard and persists across restarts.
+Pig Latin preserves case by retaining each letter's case during rotation; `Hello` becomes
+`elloHay~1;` and `apple` becomes `appleway~0;`. The `~n;` hint makes the transformation unambiguous;
+literal backslashes, `~`, and `;` are escaped. Leetspeak maps `a/e/i/l/o/s/t` to `4/3/!/1/0/5/7`,
+uses `~` for uppercase replacements, and escapes literal replacement symbols and backslashes.
+These are deliberately reversible variants, not parsers for arbitrary external Pig Latin or leet.
+
+### Selected-mode overlay decoding
+
+Enable the existing on-screen decryption/accessibility service in **Settings**, select the
+desired mode and (for shared-key encryption) a saved key in **Ciphers** or the keyboard, and
+enable **Automatic overlay decoding**. Existing Signal contact/group overlay behavior is unchanged
+when contact mode is selected.
+
+New obfuscated messages have a visible header such as
+`[[KRYPTOS-OBF:1:reverse-words:0:11]]olleH dlrow`. The header records the mode, Caesar parameter,
+and UTF-16 body length; it is **not authentication or encryption**. The overlay considers only
+these marked messages or existing Kryptos ciphertext tokens, using only the selected mode/key.
+Ordinary chat text and old unmarked obfuscations are ignored automatically; unmarked messages
+can still be decoded manually in the keyboard. It never guesses other keys or obfuscators.
+
+Malformed marked messages, mismatched modes/shifts, or authentication failures show no plaintext
+overlay. Instead, a throttled keyboard-only status says **Could not decode; try another mode or key**.
+If the keyboard is hidden, this status is queued until it opens. Mode/key changes invalidate
+cached overlays. A correctly shaped obfuscation can still decode to meaningful or meaningless
+text after tampering: unlike shared-key encryption, obfuscation cannot prove correctness.
 
 ### Contact encryption
 

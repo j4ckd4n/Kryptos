@@ -349,7 +349,7 @@ object AppSettingsStore {
         set(v) { prefs.edit().putBoolean("privacy.lengthpad", v).apply() }
 
     enum class AppTab(val key: String) {
-        CHATS("chats"), PGP("pgp"), QUICK("quick"), STEGO("stego"), SETTINGS("settings");
+        CHATS("chats"), PGP("pgp"), QUICK("quick"), STEGO("stego"), CIPHERS("ciphers"), SETTINGS("settings");
 
         val canHide: Boolean get() = this != SETTINGS
 

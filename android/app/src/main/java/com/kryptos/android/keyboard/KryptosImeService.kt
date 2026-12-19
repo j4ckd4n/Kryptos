@@ -55,6 +55,9 @@ import com.kryptos.android.core.ExpiringCache
 import com.kryptos.android.core.TaskQueue
 import com.kryptos.android.core.KryptosCore
 import com.kryptos.android.core.TextObfuscation
+import com.kryptos.android.core.CipherKind
+import com.kryptos.android.core.CipherOptions
+import com.kryptos.android.core.ObfuscationFrame
 import com.kryptos.android.core.sha256Hex
 import com.kryptos.android.signal.AppSettingsStore
 import com.kryptos.android.signal.DecryptCacheKey
@@ -66,6 +69,8 @@ import com.kryptos.android.signal.SignalWire
 import com.kryptos.android.store.SecureStore
 import com.kryptos.android.store.SharedKeyInfo
 import com.kryptos.android.store.SharedKeyStore
+import com.kryptos.android.store.CipherOptionsStore
+import com.kryptos.android.screen.ScreenDecryptor
 import com.kryptos.android.ui.FileSendActivity
 import com.kryptos.android.ui.MessageLinks
 import com.kryptos.android.ui.clipboardText
@@ -146,6 +151,9 @@ class KryptosImeService : InputMethodService() {
     private var messageDraft = ""
     private var messageCaret = 0
     private var keyGeneration = 0
+    private var cipherOverlayEnabled = true
+    private var cipherOptionsLoaded = false
+    private var optionsRequest = 0
 
     private var haptics = true
     private var vibration = AppSettingsStore.Vibration.LIGHT
@@ -354,6 +362,7 @@ class KryptosImeService : InputMethodService() {
                 refreshSavedKeySelection()
             }
         }
+        keyScope.launch { CipherOptionsStore.changes.collect { refreshCipherOptions() } }
         crypto.execute {
             runCatching { AppSettingsStore.composeAutoApps() }
             runCatching { cryptoLocked() }
@@ -377,6 +386,9 @@ class KryptosImeService : InputMethodService() {
             }
             ScreenDecryptService.onContactChosen = { profileId, fingerprint ->
                 live?.let { service -> service.handler.post { service.adoptContact(profileId, fingerprint) } }
+            }
+            ScreenDecryptor.onDecodeFailure = {
+                live?.let { service -> service.handler.post { service.reportPendingDecodeFailure() } }
             }
         }
         warmSuggestions()
@@ -666,7 +678,11 @@ class KryptosImeService : InputMethodService() {
                 },
                 LinearLayout.LayoutParams(dp(9f), dp(9f)).apply { leftMargin = dp(4f) },
             )
-            setOnClickListener { showProfileMenu() }
+            setOnClickListener { showContactMenu() }
+            setOnLongClickListener {
+                if (messageMode == MessageMode.CONTACT) showProfileMenu()
+                true
+            }
         }
 
         contactChipText = chipLabel(14f, palette.text)
@@ -683,7 +699,14 @@ class KryptosImeService : InputMethodService() {
                 },
                 LinearLayout.LayoutParams(dp(9f), dp(9f)).apply { leftMargin = dp(4f) },
             )
-            setOnClickListener { showContactMenu() }
+            setOnClickListener {
+                if (editingSharedKey) showContactMenu()
+                else if (!refuseWhileLocked()) when (messageMode) {
+                    MessageMode.CONTACT -> showRecipientMenu()
+                    MessageMode.SHARED_KEY -> showSharedKeyMenu()
+                    MessageMode.OBFUSCATION -> showObfuscatorOptions()
+                }
+            }
         }
 
         val mic = barIconButton(
@@ -1094,6 +1117,7 @@ class KryptosImeService : InputMethodService() {
             if (messageMode == MessageMode.OBFUSCATION && obfuscation == TextObfuscation.Mode.CAESAR) {
                 add(getString(R.string.kb_caesar_shift, caesarShift))
             }
+            if (messageMode == MessageMode.CONTACT) add(getString(R.string.profiles))
         }
         val checked = when (messageMode) {
             MessageMode.CONTACT -> 0
@@ -1104,11 +1128,13 @@ class KryptosImeService : InputMethodService() {
             when {
                 index == 0 -> {
                     messageMode = MessageMode.CONTACT
+                    persistCipherOptions()
                     updateChips()
                     showRecipientMenu()
                 }
                 index == 1 -> {
                     messageMode = MessageMode.SHARED_KEY
+                    persistCipherOptions()
                     keepInDraft(draft)
                     updateChips()
                     showSharedKeyMenu()
@@ -1116,6 +1142,7 @@ class KryptosImeService : InputMethodService() {
                 index < 2 + modes.size -> {
                     messageMode = MessageMode.OBFUSCATION
                     obfuscation = modes[index - 2]
+                    persistCipherOptions()
                     updateChips()
                     flash(getString(R.string.kb_obfuscation_warning), error = true)
                 }
@@ -1125,24 +1152,109 @@ class KryptosImeService : InputMethodService() {
                         selectedSharedKeyId = null
                         selectedSharedKeyName = null
                         clearSharedKey()
+                        persistCipherOptions()
                         flash(getString(R.string.kb_shared_key_forgotten), error = false)
                     }
                     else toggleComposeMode()
                 }
+                messageMode == MessageMode.CONTACT -> showProfileMenu()
                 else -> showChipMenu((1..25).map { getString(R.string.kb_caesar_shift, it) }, caesarShift - 1) {
                     caesarShift = it + 1
+                    persistCipherOptions()
                     updateChips()
                 }
             }
         }
     }
 
-    private fun obfuscationLabel(mode: TextObfuscation.Mode): String = getString(when (mode) {
-        TextObfuscation.Mode.CAESAR -> R.string.kb_caesar
-        TextObfuscation.Mode.PIGPEN -> R.string.kb_pigpen
-        TextObfuscation.Mode.REVERSE_TEXT -> R.string.kb_reverse_text
-        TextObfuscation.Mode.REVERSE_WORDS -> R.string.kb_reverse_words
-    })
+    private fun obfuscationLabel(mode: TextObfuscation.Mode): String = getString(CipherOptionsStore.modeLabelRes(mode))
+
+    private fun cipherOptions() = CipherOptions(
+        when (messageMode) {
+            MessageMode.CONTACT -> CipherKind.CONTACT
+            MessageMode.SHARED_KEY -> CipherKind.SHARED_KEY
+            MessageMode.OBFUSCATION -> CipherKind.OBFUSCATION
+        }, obfuscation, caesarShift, selectedSharedKeyId, cipherOverlayEnabled,
+    )
+
+    private fun persistCipherOptions() {
+        optionsRequest++
+        val options = cipherOptions()
+        crypto.execute {
+            val outcome = runCatching { CipherOptionsStore.save(options) }
+            handler.post {
+                outcome.onFailure {
+                    flash(CipherOptionsStore.errorMessage(this, it), error = true)
+                    refreshCipherOptions()
+                }
+            }
+        }
+    }
+
+    private fun refreshCipherOptions() {
+        val request = optionsRequest
+        crypto.execute {
+            val outcome = runCatching { CipherOptionsStore.get() }
+            handler.post {
+                if (request != optionsRequest || cryptoLocked()) return@post
+                outcome.onSuccess { options ->
+                    val first = !cipherOptionsLoaded
+                    val changed = cipherOptions() != options
+                    val selectionChanged = cipherOptions().kind != options.kind || selectedSharedKeyId != options.sharedKeyId
+                    cipherOptionsLoaded = true
+                    messageMode = when (options.kind) {
+                        CipherKind.CONTACT -> MessageMode.CONTACT
+                        CipherKind.SHARED_KEY -> MessageMode.SHARED_KEY
+                        CipherKind.OBFUSCATION -> MessageMode.OBFUSCATION
+                    }
+                    obfuscation = options.mode
+                    caesarShift = options.caesarShift
+                    selectedSharedKeyId = options.sharedKeyId
+                    cipherOverlayEnabled = options.overlayEnabled
+                    if (changed) { keyGeneration++; hideReveal(); hideChipMenu() }
+                    if (::draftView.isInitialized) {
+                        if ((first || selectionChanged) && options.kind == CipherKind.SHARED_KEY) keepInDraft(draft)
+                        else if (first && draft.isEmpty() && !composeForced) {
+                            composeOn = AppSettingsStore.keyboardCompose
+                            applyComposePlacement()
+                            styleComposeToggle()
+                            renderDraft()
+                        }
+                        updateChips()
+                    }
+                    refreshSavedKeySelection()
+                }.onFailure { flash(CipherOptionsStore.errorMessage(this, it), error = true) }
+            }
+        }
+    }
+
+    private fun showObfuscatorOptions() {
+        if (encryptInFlight) return
+        val labels = mutableListOf<String>()
+        val actions = mutableListOf<() -> Unit>()
+        if (obfuscation == TextObfuscation.Mode.CAESAR) {
+            labels.add(getString(R.string.kb_caesar_shift, caesarShift))
+            actions.add {
+                showChipMenu((1..25).map { getString(R.string.kb_caesar_shift, it) }, caesarShift - 1) {
+                    caesarShift = it + 1
+                    persistCipherOptions()
+                }
+            }
+        }
+        labels.add(getString(if (cipherOverlayEnabled) R.string.cipher_overlay_disable else R.string.cipher_overlay_enable))
+        actions.add { cipherOverlayEnabled = !cipherOverlayEnabled; persistCipherOptions() }
+        labels.add(getString(if (composeOn) R.string.kb_edit_host else R.string.kb_edit_private))
+        actions.add { toggleComposeMode() }
+        labels.add(getString(R.string.cipher_mode))
+        actions.add { showContactMenu() }
+        showChipMenu(labels, -1) { actions[it]() }
+    }
+
+    private fun reportPendingDecodeFailure() {
+        if (windowVisible && !cryptoLocked() && ScreenDecryptor.consumeDecodeFailure()) {
+            flash(getString(R.string.cipher_decode_failed), error = true)
+        }
+    }
 
     private fun showSharedKeyMenu() {
         if (refuseWhileLocked() || encryptInFlight) return
@@ -1152,10 +1264,25 @@ class KryptosImeService : InputMethodService() {
             handler.post {
                 if (cryptoLocked() || session != inputSession) return@post
                 outcome.onSuccess { keys ->
-                    val labels = keys.map { it.name } + getString(R.string.shared_key_add)
+                    val labels = keys.map { it.name }.toMutableList()
+                    val actions = keys.map { key -> { useSharedKey(key) } }.toMutableList()
+                    labels.add(getString(R.string.shared_key_add))
+                    actions.add { beginKeyEntry() }
+                    keys.firstOrNull { it.id == selectedSharedKeyId }?.let { key ->
+                        labels.add(getString(R.string.cipher_edit_selected_key))
+                        actions.add { showSharedKeyActions(key) }
+                    }
+                    labels.add(getString(R.string.cipher_manage_keys))
+                    actions.add {
+                        if (keys.isEmpty()) beginKeyEntry()
+                        else showChipMenu(keys.map { it.name }, -1) { showSharedKeyActions(keys[it]) }
+                    }
+                    labels.add(getString(if (cipherOverlayEnabled) R.string.cipher_overlay_disable else R.string.cipher_overlay_enable))
+                    actions.add { cipherOverlayEnabled = !cipherOverlayEnabled; persistCipherOptions() }
+                    labels.add(getString(R.string.cipher_mode))
+                    actions.add { showContactMenu() }
                     showChipMenu(labels, keys.indexOfFirst { it.id == selectedSharedKeyId }) { index ->
-                        val key = keys.getOrNull(index)
-                        if (key == null) beginKeyEntry() else showSharedKeyActions(key)
+                        actions[index]()
                     }
                 }.onFailure { flash(SharedKeyStore.errorMessage(this, it), error = true) }
             }
@@ -1172,15 +1299,7 @@ class KryptosImeService : InputMethodService() {
             getString(R.string.shared_key_rotated, dates.format(Date(key.rotatedAt))),
         ), -1) { index ->
             when (index) {
-                0 -> {
-                    selectedSharedKeyId = key.id
-                    selectedSharedKeyName = key.name
-                    keyGeneration++
-                    hideReveal()
-                    keepInDraft(draft)
-                    updateChips()
-                    flash(getString(R.string.shared_key_selected, key.name), error = false)
-                }
+                0 -> useSharedKey(key)
                 1 -> beginKeyEntry(key)
                 2 -> showChipMenu(listOf(
                     getString(R.string.shared_key_delete_confirm, key.name), getString(R.string.cancel),
@@ -1190,6 +1309,16 @@ class KryptosImeService : InputMethodService() {
         }
     }
 
+    private fun useSharedKey(key: SharedKeyInfo) {
+        selectedSharedKeyId = key.id
+        selectedSharedKeyName = key.name
+        keyGeneration++
+        hideReveal()
+        keepInDraft(draft)
+        persistCipherOptions()
+        updateChips()
+        flash(getString(R.string.shared_key_selected, key.name), error = false)
+    }
     private fun deleteSharedKey(id: String) {
         if (refuseWhileLocked() || encryptInFlight) return
         encryptInFlight = true
@@ -1202,6 +1331,7 @@ class KryptosImeService : InputMethodService() {
                     if (selectedSharedKeyId == id) {
                         selectedSharedKeyId = null
                         selectedSharedKeyName = null
+                        persistCipherOptions()
                     }
                     updateChips()
                     showSharedKeyMenu()
@@ -1219,7 +1349,10 @@ class KryptosImeService : InputMethodService() {
                 if (cryptoLocked() || selectedSharedKeyId != id) return@post
                 outcome.onSuccess { key ->
                     selectedSharedKeyName = key?.name
-                    if (key == null) selectedSharedKeyId = null
+                    if (key == null) {
+                        selectedSharedKeyId = null
+                        persistCipherOptions()
+                    }
                     updateChips()
                 }.onFailure { flash(SharedKeyStore.errorMessage(this, it), error = true) }
             }
@@ -1284,6 +1417,7 @@ class KryptosImeService : InputMethodService() {
                     selectedSharedKeyName = key.name
                     keyGeneration++
                     finishKeyEntry()
+                    persistCipherOptions()
                     flash(getString(R.string.shared_key_saved), error = false)
                 }.onFailure { flash(SharedKeyStore.errorMessage(this, it), error = true) }
             }
@@ -1379,12 +1513,16 @@ class KryptosImeService : InputMethodService() {
         val locked = cryptoLocked()
         val currentID = SignalService.currentID.value
         val profile = SignalService.profiles.value.firstOrNull { it.id == currentID }
-        val profileName = if (locked) "Kryptos" else profile?.name ?: "Kryptos"
+        val profileName = if (locked) "Kryptos" else when (messageMode) {
+            MessageMode.CONTACT -> profile?.name ?: getString(R.string.cipher_kind_contact)
+            MessageMode.SHARED_KEY -> getString(R.string.kb_shared_key_mode)
+            MessageMode.OBFUSCATION -> obfuscationLabel(obfuscation)
+        }
         val recipient = if (locked) null else currentRecipient()
         val contactName = if (locked) "" else when {
             editingSharedKey -> getString(R.string.kb_save_shared_key)
             messageMode == MessageMode.SHARED_KEY -> selectedSharedKeyName ?: getString(R.string.kb_shared_key_mode)
-            messageMode == MessageMode.OBFUSCATION -> obfuscationLabel(obfuscation)
+            messageMode == MessageMode.OBFUSCATION -> getString(R.string.cipher_options)
             else -> recipient?.name ?: getString(R.string.kb_select_contact)
         }
         contactChip.visibility = if (locked) View.GONE else View.VISIBLE
@@ -1854,7 +1992,7 @@ class KryptosImeService : InputMethodService() {
         sounds = AppSettingsStore.keyboardSounds
         autoDecrypt = AppSettingsStore.keyboardAutoDecrypt
         composeOn = AppSettingsStore.keyboardCompose
-        if (messageMode == MessageMode.SHARED_KEY) composeOn = true
+        if (!cipherOptionsLoaded || messageMode == MessageMode.SHARED_KEY) composeOn = true
         composeForced = AppSettingsStore.keyboardComposeAuto &&
             info?.packageName?.let { it in AppSettingsStore.composeAutoApps() } == true
         if (composeForced) composeOn = true
@@ -1921,6 +2059,7 @@ class KryptosImeService : InputMethodService() {
         watchCryptoSession()
         updateClipDot()
         updateSuggestions()
+        refreshCipherOptions()
         clipboardManager.removePrimaryClipChangedListener(clipListener)
         clipboardManager.addPrimaryClipChangedListener(clipListener)
         if (autoDecrypt) autoDecryptClipboard()
@@ -1934,6 +2073,7 @@ class KryptosImeService : InputMethodService() {
         ScreenDecryptService.keyboardChanged()
         updateChips()
         refreshSavedKeySelection()
+        reportPendingDecodeFailure()
         watchCryptoSession()
         updateSuggestions()
     }
@@ -2303,7 +2443,7 @@ class KryptosImeService : InputMethodService() {
                 seal
             }
             MessageMode.OBFUSCATION -> {
-                { TransformedText(TextObfuscation.encode(plain, transform, shift)) }
+                { TransformedText(ObfuscationFrame.wrap(TextObfuscation.encode(plain, transform, shift), transform, shift)) }
             }
         }
         encryptInFlight = true
@@ -2519,7 +2659,11 @@ class KryptosImeService : InputMethodService() {
                     val token = candidates.firstOrNull { KryptosCore.containsMessage(it) }
                         ?: throw IllegalArgumentException("No shared-key message")
                     KryptosCore.decrypt(token, SharedKeyStore.secret(requireNotNull(savedKeyId)))
-                } else TextObfuscation.decode(candidates.first(), transform, shift)
+                } else {
+                    val candidate = candidates.first()
+                    if (ObfuscationFrame.containsMarker(candidate)) ObfuscationFrame.decode(candidate, transform, shift)
+                    else TextObfuscation.decode(candidate, transform, shift)
+                }
             }
             handler.post {
                 encryptInFlight = false
@@ -2535,7 +2679,7 @@ class KryptosImeService : InputMethodService() {
                     ))
                 }.onFailure {
                     flash(if (it is com.kryptos.android.store.SharedKeyException) SharedKeyStore.errorMessage(this, it)
-                        else getString(R.string.decrypt_failed), error = true)
+                        else getString(R.string.cipher_decode_failed), error = true)
                 }
             }
         }

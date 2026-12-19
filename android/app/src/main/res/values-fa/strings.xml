@@ -1,5 +1,32 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
+    <string name="cipher_options_title">رمزها</string>
+    <string name="cipher_options_description">رمز، مبهم‌ساز، کلید و گزینه‌های لایهٔ رمزگشایی را برای صفحه‌کلید و برنامه انتخاب کنید.</string>
+    <string name="cipher_mode">انتخاب حالت</string>
+    <string name="cipher_kind_contact">مخاطبان Signal</string>
+    <string name="cipher_kind_shared">رمزگذاری با کلید مشترک</string>
+    <string name="cipher_kind_obfuscation">مبهم‌سازی متن</string>
+    <string name="cipher_overlay_enabled">رمزگشایی خودکار روی صفحه</string>
+    <string name="cipher_overlay_description">به رمزگشایی روی صفحه و دسترسی دسترس‌پذیری در تنظیمات نیاز دارد. فقط پیام‌های علامت‌دار با حالت، جابجایی سزار یا کلید انتخاب‌شده پردازش می‌شوند. حالت‌های دیگر حدس زده نمی‌شوند.</string>
+    <string name="cipher_selected_key">کلید مشترک انتخاب‌شده</string>
+    <string name="cipher_select_key">انتخاب کلید ذخیره‌شده</string>
+    <string name="cipher_options_saved">گزینه‌های رمز ذخیره شدند.</string>
+    <string name="cipher_obfuscation_description">مبهم‌سازی رمزگذاری نیست. پیام‌های جدید نشانگر حالت قابل مشاهده دارند. متن عادی گفت‌وگو هرگز خودکار برگردانده نمی‌شود.</string>
+    <string name="cipher_pig_latin_description">Pig Latin برگشت‌پذیر راهنمای چرخش ~n; را به واژه‌ها اضافه می‌کند و املا، حروف بزرگ و نشانه‌گذاری را حفظ می‌کند.</string>
+    <string name="cipher_leet_description">Leetspeak برگشت‌پذیر از a=4، e=3، i=!، l=1، o=0، s=5، t=7 استفاده می‌کند. ~ حروف بزرگ را مشخص می‌کند و بک‌اسلش نمادهای اصلی را حفظ می‌کند.</string>
+    <string name="cipher_options">گزینه‌ها</string>
+    <string name="cipher_options_failed">گزینه‌های رمز خوانده یا ذخیره نشدند. برنامه را باز کنید و دوباره تلاش کنید.</string>
+    <string name="cipher_rot13">ROT13</string>
+    <string name="cipher_atbash">آتباش</string>
+    <string name="cipher_base64">Base64</string>
+    <string name="cipher_hex">کدگذاری شانزده‌شانزدهی</string>
+    <string name="cipher_pig_latin">Pig Latin (برگشت‌پذیر)</string>
+    <string name="cipher_leet">Leetspeak (برگشت‌پذیر)</string>
+    <string name="cipher_decode_failed">رمزگشایی نشد؛ حالت یا کلید دیگری را امتحان کنید.</string>
+    <string name="cipher_overlay_disable">غیرفعال کردن رمزگشایی خودکار روی صفحه</string>
+    <string name="cipher_overlay_enable">فعال کردن رمزگشایی خودکار روی صفحه</string>
+    <string name="cipher_edit_selected_key">ویرایش کلید انتخاب‌شده</string>
+    <string name="cipher_manage_keys">مدیریت کلیدهای ذخیره‌شده</string>
     <string name="kb_edit_host">ویرایش کادر پیام‌رسان</string>
     <string name="kb_edit_private">بازگشت به نوشتن خصوصی</string>
     <string name="kb_host_edit_warning">کادر پیام‌رسان فعال است. متن واردشده اینجا برای پیام‌رسان قابل مشاهده است؛ برای متن حساس از نوشتن خصوصی استفاده کنید.</string>

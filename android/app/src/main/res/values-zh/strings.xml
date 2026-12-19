@@ -1,5 +1,32 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
+    <string name="cipher_options_title">密码与混淆</string>
+    <string name="cipher_options_description">为键盘和应用选择密码、混淆器、密钥和悬浮解码选项。</string>
+    <string name="cipher_mode">选择模式</string>
+    <string name="cipher_kind_contact">Signal 联系人</string>
+    <string name="cipher_kind_shared">共享密钥加密</string>
+    <string name="cipher_kind_obfuscation">文本混淆</string>
+    <string name="cipher_overlay_enabled">自动悬浮解码</string>
+    <string name="cipher_overlay_description">需要在设置中启用屏幕解密和无障碍访问。仅使用所选模式、凯撒位移或密钥解码带标记的消息。不会猜测其他模式。</string>
+    <string name="cipher_selected_key">所选共享密钥</string>
+    <string name="cipher_select_key">选择已保存的密钥</string>
+    <string name="cipher_options_saved">密码选项已保存。</string>
+    <string name="cipher_obfuscation_description">混淆不是加密。新消息含有可见模式标记。不会自动还原普通聊天文本。</string>
+    <string name="cipher_pig_latin_description">可逆 Pig Latin 为单词添加 ~n; 轮转提示，保留拼写、大小写和标点。</string>
+    <string name="cipher_leet_description">可逆 Leetspeak 使用 a=4、e=3、i=!、l=1、o=0、s=5、t=7；~ 表示大写，反斜杠转义原始符号。</string>
+    <string name="cipher_options">选项</string>
+    <string name="cipher_options_failed">无法读取或保存密码选项。请解锁应用并重试。</string>
+    <string name="cipher_rot13">ROT13</string>
+    <string name="cipher_atbash">Atbash</string>
+    <string name="cipher_base64">Base64</string>
+    <string name="cipher_hex">十六进制编码</string>
+    <string name="cipher_pig_latin">Pig Latin（可逆）</string>
+    <string name="cipher_leet">Leetspeak（可逆）</string>
+    <string name="cipher_decode_failed">无法解码；请尝试其他模式或密钥。</string>
+    <string name="cipher_overlay_disable">禁用自动悬浮解码</string>
+    <string name="cipher_overlay_enable">启用自动悬浮解码</string>
+    <string name="cipher_edit_selected_key">编辑所选密钥</string>
+    <string name="cipher_manage_keys">管理已保存的密钥</string>
     <string name="kb_edit_host">编辑聊天应用输入框</string>
     <string name="kb_edit_private">返回私密输入</string>
     <string name="kb_host_edit_warning">正在编辑聊天应用输入框。此处输入的文字对该应用可见；敏感文字请使用私密输入。</string>

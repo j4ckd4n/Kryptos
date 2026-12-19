@@ -64,10 +64,12 @@ import androidx.compose.material.icons.automirrored.outlined.Chat
 import androidx.compose.material.icons.filled.Email
 import androidx.compose.material.icons.filled.Image
 import androidx.compose.material.icons.filled.Lock
+import androidx.compose.material.icons.filled.Key
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material.icons.outlined.Email
 import androidx.compose.material.icons.outlined.Image
 import androidx.compose.material.icons.outlined.Lock
+import androidx.compose.material.icons.outlined.Key
 import androidx.compose.material.icons.outlined.Settings
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
@@ -324,6 +326,7 @@ class MainActivity : FragmentActivity() {
                                                     AppSettingsStore.AppTab.PGP -> PgpScreen(mod)
                                                     AppSettingsStore.AppTab.QUICK -> QuickScreen(mod)
                                                     AppSettingsStore.AppTab.STEGO -> StegoScreen(mod)
+                                                    AppSettingsStore.AppTab.CIPHERS -> CipherOptionsScreen(mod)
                                                     AppSettingsStore.AppTab.SETTINGS ->
                                                         SettingsScreen(
                                                             mod, homeSignal,
@@ -479,6 +482,7 @@ fun tabSpecOf(tab: AppSettingsStore.AppTab): Int = when (tab) {
     AppSettingsStore.AppTab.PGP -> R.string.tab_pgp
     AppSettingsStore.AppTab.QUICK -> R.string.tab_quick
     AppSettingsStore.AppTab.STEGO -> R.string.tab_stego
+    AppSettingsStore.AppTab.CIPHERS -> R.string.cipher_options
     AppSettingsStore.AppTab.SETTINGS -> R.string.tab_settings
 }
 
@@ -492,6 +496,8 @@ private val tabSpecs: Map<AppSettingsStore.AppTab, TabSpec> by lazy {
             TabSpec(Icons.Outlined.Lock, Icons.Filled.Lock, R.string.tab_quick),
         AppSettingsStore.AppTab.STEGO to
             TabSpec(Icons.Outlined.Image, Icons.Filled.Image, R.string.tab_stego),
+        AppSettingsStore.AppTab.CIPHERS to
+            TabSpec(Icons.Outlined.Key, Icons.Filled.Key, R.string.cipher_options),
         AppSettingsStore.AppTab.SETTINGS to
             TabSpec(Icons.Outlined.Settings, Icons.Filled.Settings, R.string.tab_settings),
     )
