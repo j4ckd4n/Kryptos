@@ -120,6 +120,8 @@ in its mode menu) lets you edit or delete text in the messenger. Switch back wit
 
 **Obfuscation is not encryption** and provides no confidentiality or authentication. The lock
 button applies the selected transform; unlock reverses it and shows the result inside the keyboard.
+Tap **Copy** in that result to copy the original decoded text using the app's sensitive-clipboard
+handling and configured clipboard-clear timer. The overlay's expanded reader also has **Copy**.
 Choose Caesar (default shift 3, configurable from 1 to 25), Pigpen text notation, full-text reverse,
 reverse each non-whitespace word, ROT13, Atbash, Base64, hex encoding, reversible Pig Latin,
 or reversible leetspeak. Reverse modes preserve Unicode grapheme clusters, and word
@@ -146,9 +148,13 @@ desired mode and (for shared-key encryption) a saved key in **Ciphers** or the k
 enable **Automatic overlay decoding**. Existing Signal contact/group overlay behavior is unchanged
 when contact mode is selected.
 
-New obfuscated messages have a visible header such as
-`[[KRYPTOS-OBF:1:reverse-words:0:11]]olleH dlrow`. The header records the mode, Caesar parameter,
-and UTF-16 body length; it is **not authentication or encryption**. The overlay considers only
+New obfuscated messages carry an invisible, zero-width header, leaving only the transformed
+body visible in chat. The header records the mode, Caesar parameter, and UTF-16 body length;
+it contains no secret key and is **not authentication or encryption**. Old visible
+`[[KRYPTOS-OBF:...]]` headers remain readable. Messaging apps may strip invisible characters:
+if that happens, automatic decoding cannot recognize the message; decode its body manually
+using the selected mode instead. Invisible metadata is still detectable by inspecting the text.
+The overlay considers only
 these marked messages or existing Kryptos ciphertext tokens, using only the selected mode/key.
 Ordinary chat text and old unmarked obfuscations are ignored automatically; unmarked messages
 can still be decoded manually in the keyboard. It never guesses other keys or obfuscators.

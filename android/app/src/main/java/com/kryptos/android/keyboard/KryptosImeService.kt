@@ -47,6 +47,7 @@ import android.widget.TextView
 import androidx.core.content.ContextCompat
 import androidx.core.graphics.ColorUtils
 import androidx.core.view.ViewCompat
+import androidx.core.view.isVisible
 import androidx.core.view.accessibility.AccessibilityNodeInfoCompat
 import androidx.customview.widget.ExploreByTouchHelper
 import com.kryptos.android.R
@@ -1909,6 +1910,23 @@ class KryptosImeService : InputMethodService() {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
             addView(revealTitle, LinearLayout.LayoutParams(0, WRAP, 1f))
+            addView(TextView(this@KryptosImeService).apply {
+                text = getString(R.string.copy)
+                textSize = 13f
+                setTypeface(typeface, Typeface.BOLD)
+                setTextColor(palette.accent)
+                gravity = Gravity.CENTER
+                minHeight = dp(48f)
+                setPadding(dp(10f), 0, dp(10f), 0)
+                filterTouchesWhenObscured = true
+                setOnClickListener {
+                    if (!refuseWhileLocked() && revealOverlay.isVisible) {
+                        com.kryptos.android.security.ClipboardGuard.copy(
+                            this@KryptosImeService, revealText.text.toString(), getString(R.string.copied),
+                        )
+                    }
+                }
+            }, LinearLayout.LayoutParams(WRAP, WRAP))
             addView(close, LinearLayout.LayoutParams(WRAP, WRAP))
         }
 

@@ -38,6 +38,7 @@ import android.widget.LinearLayout
 import android.widget.ScrollView
 import android.widget.TextView
 import com.kryptos.android.R
+import com.kryptos.android.core.ObfuscationFrame
 import com.kryptos.android.core.StegoChain
 import com.kryptos.android.core.TaskQueue
 import com.kryptos.android.security.AppLock
@@ -796,7 +797,10 @@ class ScreenDecryptService : AccessibilityService() {
     private fun rendersEnough(text: String, r: Rect, screen: Rect, ownText: Boolean): Boolean {
         if (ownText && (r.top <= screen.top || r.bottom >= screen.bottom)) return true
         val need = if (ownText) MIN_DP_PER_CHAR else MIN_DP_PER_CHAR_LABEL
-        return r.height() / resources.displayMetrics.density >= text.length * need
+        val length = if (ObfuscationFrame.containsMarker(text)) {
+            text.count { Character.getType(it) != Character.FORMAT.toInt() }
+        } else text.length
+        return r.height() / resources.displayMetrics.density >= length * need
     }
 
     @Suppress("DEPRECATION")

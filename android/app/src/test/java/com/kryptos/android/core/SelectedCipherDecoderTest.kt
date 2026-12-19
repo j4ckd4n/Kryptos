@@ -39,6 +39,26 @@ class SelectedCipherDecoderTest {
         assertTrue(decoder.decode(message.dropLast(1), options) is SelectedCipherDecoder.Outcome.Failed)
     }
 
+    @Test fun invisibleMarkersKeepBodiesReadableAndLegacyMessagesStillDecode() {
+        val mode = TextObfuscation.Mode.REVERSE_WORDS
+        val body = "olleH dlrow 👨‍👩‍👧‍👦"
+        val frame = ObfuscationFrame.wrap(body, mode)
+        val metadata = frame.removeSuffix(body)
+        assertFalse(frame.contains("KRYPTOS"))
+        assertTrue(metadata.isNotEmpty() && metadata.all { Character.getType(it) == Character.FORMAT.toInt() })
+        assertTrue(ObfuscationFrame.containsMarker(frame))
+        assertEquals("Hello world 👨‍👩‍👧‍👦", ObfuscationFrame.decode("sender: $frame 12:00", mode))
+        assertEquals("Hello world 👨‍👩‍👧‍👦",
+            ObfuscationFrame.decode("[[KRYPTOS-OBF:1:reverse-words:0:${body.length}]]$body", mode))
+        val stripped = frame.filterNot { it in metadata }
+        val decoder = SelectedCipherDecoder { throw AssertionError("Must not look up a key") }
+        assertSame(SelectedCipherDecoder.Outcome.NotApplicable,
+            decoder.decode(stripped, CipherOptions(CipherKind.OBFUSCATION, mode)))
+        assertThrows(Exception::class.java) { ObfuscationFrame.extract(metadata.dropLast(1)) }
+        assertThrows(Exception::class.java) { ObfuscationFrame.extract(metadata.replaceFirst('\u200B', 'x') + body) }
+        assertThrows(Exception::class.java) { ObfuscationFrame.wrap("x".repeat(ObfuscationFrame.MAX_CHARS), mode) }
+    }
+
     @Test fun onlySelectedSharedKeyIsUsedAndWrongKeyFails() {
         val message = KryptosCore.encrypt("private text", "correct shared secret")
         val lookups = mutableListOf<String>()
